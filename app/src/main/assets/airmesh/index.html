@@ -1,0 +1,161 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>AirMesh · Offline Party Portal</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Cockpit Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">AM</div>
+        <div class="brand-text">
+          <div class="brand-title">AirMesh <span class="badge-pill">OFFLINE LAN</span></div>
+          <div id="host-meta" class="brand-sub">Connecting to host…</div>
+        </div>
+      </div>
+      <div id="ws-status" class="conn-pill conn-connecting" role="status" aria-live="polite">
+        <span class="conn-dot"></span>
+        <span id="ws-status-text">Connecting</span>
+      </div>
+    </header>
+
+    <!-- Offline APK Download Banner -->
+    <section class="apk-banner" aria-label="Native App Download">
+      <div class="apk-banner-info">
+        <div class="apk-title">Play Full 3D &amp; 8,000+ Offline Games</div>
+        <div class="apk-sub">Zero internet needed — sideload directly from this device over Wi-Fi</div>
+      </div>
+      <a id="apk-download-link" class="btn btn-mint apk-btn" href="/download/AirGames.apk" download="AirGames.apk">
+        Install Native Air Games App (Offline APK)
+      </a>
+    </section>
+
+    <!-- Player Nickname Bar -->
+    <section class="card nickname-bar" aria-label="Player Identity">
+      <label class="field-label" for="nickname-input">Callsign</label>
+      <div class="nickname-row">
+        <input id="nickname-input" class="input" type="text" maxlength="20" placeholder="Enter your nickname" autocomplete="off" spellcheck="false">
+        <button id="save-nickname-btn" class="btn btn-primary" type="button">Save</button>
+      </div>
+      <div id="peer-id-label" class="muted-micro">Peer ID: pending…</div>
+    </section>
+
+    <!-- Live P2P Swarm Status & Speed Widget -->
+    <section class="card swarm-widget" aria-label="P2P Swarm Status">
+      <div class="section-head">
+        <h2>P2P Swarm Mesh</h2>
+        <span id="swarm-storage-pill" class="chip chip-muted">IndexedDB</span>
+      </div>
+      <div id="swarm-summary" class="swarm-summary">
+        Peers: 0 · Swarm Speed: 0.0 MB/s · P2P Ratio: 0%
+      </div>
+      <div class="swarm-metrics">
+        <div class="metric-box">
+          <span class="metric-label">Active Peers</span>
+          <span id="swarm-peers" class="metric-val">0</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Swarm Speed</span>
+          <span id="swarm-speed" class="metric-val accent-mint">0.0 MB/s</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">P2P Ratio</span>
+          <span id="swarm-ratio" class="metric-val accent-blue">0%</span>
+        </div>
+      </div>
+      <div id="swarm-progress-wrap" class="progress-wrap hidden">
+        <div class="progress-head">
+          <span id="swarm-progress-label">Syncing cartridge…</span>
+          <span id="swarm-progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="swarm-progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Room Lobby (visible when joined to a room) -->
+    <section id="active-room-card" class="card active-room hidden" aria-label="Active Room Lobby">
+      <div class="section-head">
+        <div>
+          <span class="chip chip-mint">IN ROOM</span>
+          <h2 id="active-room-title" class="room-heading">Room</h2>
+        </div>
+        <button id="leave-room-btn" class="btn btn-danger-ghost" type="button">Leave</button>
+      </div>
+      <div id="active-room-meta" class="muted-micro">Game: — · Status: waiting</div>
+      <ul id="active-room-players" class="player-list"></ul>
+      <div class="room-actions">
+        <button id="start-room-btn" class="btn btn-mint" type="button">Start Game</button>
+        <button id="launch-room-btn" class="btn btn-primary hidden" type="button">Enter Game</button>
+      </div>
+    </section>
+
+    <!-- Live Room Browser + 1-Tap Create Room -->
+    <section class="card" aria-label="Live Room Browser">
+      <div class="section-head">
+        <h2>Live Rooms</h2>
+        <button id="refresh-rooms-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+      </div>
+
+      <form id="create-room-form" class="create-room-bar">
+        <select id="create-game-select" class="input select" aria-label="Select game for new room">
+          <option value="lobby">Party Lobby</option>
+        </select>
+        <input id="create-title-input" class="input" type="text" maxlength="28" placeholder="Room name (optional)">
+        <button id="create-room-btn" class="btn btn-primary" type="submit">Create Room</button>
+      </form>
+
+      <div id="rooms-list" class="rooms-list">
+        <div class="empty-state">No active rooms yet — tap <strong>Create Room</strong> to start one!</div>
+      </div>
+    </section>
+
+    <!-- Game Cartridge Launcher Grid -->
+    <section class="card" aria-label="Party Game Cartridges">
+      <div class="section-head">
+        <h2>Party Cartridges</h2>
+        <span id="games-count-pill" class="chip chip-blue">0 Ready</span>
+      </div>
+      <div id="games-grid" class="games-grid">
+        <div class="empty-state ready-state">
+          <div class="ready-icon" aria-hidden="true">✈</div>
+          <div class="ready-title">Ready for Party Cartridges</div>
+          <div class="ready-desc">
+            AirMesh P2P Swarm &amp; Room Relay are online. Party game cartridges installed on this host will appear here for 1-tap offline play.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast-bar" class="toast hidden" role="alert"></div>
+  </div>
+
+  <!-- Full-Screen Cartridge Overlay -->
+  <div id="game-overlay" class="game-overlay hidden" aria-hidden="true">
+    <div class="game-overlay-bar">
+      <div class="game-overlay-info">
+        <span id="overlay-game-title" class="overlay-title">AirMesh Game</span>
+        <span id="overlay-room-badge" class="chip chip-mint">Solo</span>
+      </div>
+      <button id="overlay-exit-btn" class="btn btn-danger-ghost btn-sm" type="button">Exit to Portal</button>
+    </div>
+    <iframe id="game-frame" class="game-frame" title="AirMesh Party Game" allow="autoplay"></iframe>
+  </div>
+
+  <script src="/p2p-swarm.js"></script>
+  <script src="/portal.js"></script>
+</body>
+</html>

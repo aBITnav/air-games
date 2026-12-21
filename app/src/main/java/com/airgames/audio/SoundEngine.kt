@@ -14,6 +14,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.View
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.math.*
 import kotlin.random.Random
@@ -70,7 +71,7 @@ object SoundEngine {
     )
 
     private val voices = Array(VOICE_COUNT) { Voice() }
-    private var vPtr = 0
+    private val vPtr = AtomicInteger(0)
 
     // Music sequencer state
     private var stepSample = 0
@@ -170,7 +171,7 @@ object SoundEngine {
         detune: Float = 0f
     ) {
         if (!sfxEnabled) return
-        val idx = (vPtr++) and 0x7FFFFFFF
+        val idx = vPtr.getAndIncrement() and 0x7FFFFFFF
         val v = voices[idx % voices.size]
         v.active = false
         v.freq = freq

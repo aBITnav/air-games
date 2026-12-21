@@ -107,6 +107,7 @@ object Progression {
             ?.apply()
         lastToast = if (level > prevLevel) "LEVEL UP → LV.$level ($rankTitle)!" else "+$earnedXp XP · +$earnedCoins 🪙"
         lastToastTime = System.currentTimeMillis()
+        GameStats.recordActiveResultIfPending(score)
     }
 
     fun recordCombo(c: Int) {

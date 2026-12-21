@@ -8,6 +8,7 @@ package com.airgames
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
@@ -206,6 +207,16 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
         permCallbacks.remove(requestCode)?.invoke(ok)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Ui.density = resources.displayMetrics.density
+        if (appView.width > 0 && appView.height > 0) {
+            appView.top?.doLayout(appView.width, appView.height)
+        }
+        appView.requestLayout()
+        appView.invalidate()
     }
 
     override fun onDestroy() {

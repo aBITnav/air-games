@@ -86,6 +86,9 @@ class HomeScreen(app: AppView) : Screen(app) {
     private var countMp = 0
     private var airMeshSummary = ""
     private var claimableMissions = 0
+    private var topRankLabel = ""
+    private var topCoinLabel = ""
+    private var topCoinX = 0f
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -227,7 +230,7 @@ class HomeScreen(app: AppView) : Screen(app) {
                 info.category
             }
             recentButtons.add(Button(info.name, info.color, sub) {
-                GameStats.recordPlayStart(info.id)
+                GameStats.recordPlayStart(info.id, info.category)
                 app.push(info.create(app, OfflineSession()))
             })
         }
@@ -265,6 +268,20 @@ class HomeScreen(app: AppView) : Screen(app) {
         diffBtn.rect.set(soundBtn.rect.left - Ui.dp(8f) - diffW, m, soundBtn.rect.left - Ui.dp(8f), m + btnS)
         diffBtn.textSize = Ui.dp(11.5f)
         topBarRect.set(m, m, maxOf(m + Ui.dp(120f), diffBtn.rect.left - Ui.dp(8f)), m + btnS)
+
+        val topTs = Ui.dp(11.5f)
+        Ui.text.textSize = topTs
+        topCoinLabel = "🪙 ${Progression.coins}"
+        val coinW = Ui.text.measureText(topCoinLabel)
+        topCoinX = topBarRect.right - Ui.dp(10f) - coinW
+        val rankMaxW = (topCoinX - (topBarRect.left + Ui.dp(10f)) - Ui.dp(6f)).coerceAtLeast(Ui.dp(36f))
+        val fullRank = "LV.${Progression.level} ${Progression.rankTitle}"
+        topRankLabel = if (Ui.text.measureText(fullRank) <= rankMaxW) {
+            fullRank
+        } else {
+            val shortRank = "LV.${Progression.level}"
+            if (Ui.text.measureText(shortRank) <= rankMaxW) shortRank else ellipsize(shortRank, rankMaxW)
+        }
 
         val pad = Ui.dp(16f)
         val bw = minOf(w - pad * 2, Ui.dp(620f))
@@ -449,12 +466,17 @@ class HomeScreen(app: AppView) : Screen(app) {
         if (Progression.lastToast.isNotEmpty() && dtToast < 3200) {
             Ui.textCenter(c, Progression.lastToast, cx, footerY - Ui.dp(16f), Ui.dp(12f), 0xFF00F5D4.toInt())
         }
+        val footerText = if (width < Ui.dp(360f)) {
+            "v4.0 AirMesh · $totalFlagships Games ($count3d 3D) · ${Progression.gamesPlayed} Flights"
+        } else {
+            "v4.0 AirMesh · $totalFlagships Flagships ($count3d 3D · $countMp MP) · ${Progression.gamesPlayed} Flights"
+        }
         Ui.textCenter(
             c,
-            "v4.0 AirMesh · $totalFlagships Flagships ($count3d 3D · $countMp MP) · ${Progression.gamesPlayed} Flights",
+            footerText,
             cx,
             footerY + Ui.dp(2f),
-            Ui.dp(10.5f),
+            if (width < Ui.dp(360f)) Ui.dp(9.5f) else Ui.dp(10.5f),
             Ui.MUTED,
             false
         )
@@ -465,7 +487,7 @@ class HomeScreen(app: AppView) : Screen(app) {
         Ui.roundRect(c, topBarRect, Ui.dp(12f), 0xDD141938.toInt())
         Ui.textLeft(
             c,
-            "LV.${Progression.level} ${Progression.rankTitle}",
+            topRankLabel,
             topBarRect.left + Ui.dp(10f),
             topBarRect.top + Ui.dp(14f),
             Ui.dp(11.5f),
@@ -474,8 +496,8 @@ class HomeScreen(app: AppView) : Screen(app) {
         )
         Ui.textLeft(
             c,
-            "🪙 ${Progression.coins}",
-            topBarRect.right - Ui.dp(56f),
+            topCoinLabel,
+            topCoinX,
             topBarRect.top + Ui.dp(14f),
             Ui.dp(11.5f),
             Ui.TEXT,
@@ -492,6 +514,13 @@ class HomeScreen(app: AppView) : Screen(app) {
 
         diffBtn.draw(c)
         soundBtn.draw(c)
+    }
+
+    private fun ellipsize(s: String, maxW: Float): String {
+        if (Ui.text.measureText(s) <= maxW) return s
+        var end = s.length
+        while (end > 1 && Ui.text.measureText(s.substring(0, end) + "…") > maxW) end--
+        return s.substring(0, end) + "…"
     }
 
     private fun drawSheen(c: Canvas, rect: RectF) {
@@ -691,16 +720,16 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
     private fun rebuildSubBar() {
         subButtons.clear()
         if (mode == Mode.HOST) return
-        subButtons.add(Button("★ Flagships (${allGames.size})", if (!showPack) Ui.GOOD else Ui.CARD) {
+        subButtons.add(Button("★ Flagships", if (!showPack) Ui.GOOD else Ui.CARD) {
             if (showPack) { showPack = false; page = 0; scroll = 0f; rebuildSubBar(); rebuildGames(); layout(width, height); invalidate() }
         })
-        subButtons.add(Button("∞ Endless Challenges", if (showPack) 0xFFFF6B35.toInt() else Ui.CARD) {
+        subButtons.add(Button("∞ Endless", if (showPack) 0xFFFF6B35.toInt() else Ui.CARD) {
             if (!showPack) { showPack = true; page = 0; scroll = 0f; rebuildSubBar(); rebuildGames(); layout(width, height); invalidate() }
         })
         subButtons.add(Button("🎲 Surprise", Ui.CARD2) {
             val pool = if (!showPack && allGames.isNotEmpty()) allGames.random()
             else PackCatalog.build(if (selectedCat == "All") PackCatalog.CATEGORIES.random() else selectedCat, Random.nextInt(PackCatalog.PER_CATEGORY))
-            GameStats.recordPlayStart(pool.id)
+            GameStats.recordPlayStart(pool.id, pool.category)
             app.push(pool.create(app, OfflineSession()))
         })
     }
@@ -734,7 +763,7 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         for (g in games) {
             buttons.add(Button(g.name, g.color, g.tagline) {
                 if (mode == Mode.SINGLE) {
-                    GameStats.recordPlayStart(g.id)
+                    GameStats.recordPlayStart(g.id, g.category)
                     app.push(g.create(app, OfflineSession()))
                 } else {
                     app.push(HostLobbyScreen(app, g))
@@ -771,10 +800,20 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
 
         if (mode == Mode.SINGLE && subButtons.items.size == 3) {
             val sw = (w - pad * 2 - Ui.dp(16f)) / 3f
+            val compactSub = sw < Ui.dp(136f)
+            subButtons.items[0].label = if (compactSub) "★ Flagships" else "★ Flagships (${allGames.size})"
+            subButtons.items[1].label = if (compactSub) "∞ Endless" else "∞ Endless Challenges"
             for ((i, b) in subButtons.items.withIndex()) {
                 val x = pad + i * (sw + Ui.dp(8f))
                 b.rect.set(x, subBarTop, x + sw, subBarTop + Ui.dp(34f))
-                b.textSize = Ui.dp(11.5f)
+                var ts = Ui.dp(11.5f)
+                Ui.text.textSize = ts
+                val maxLabelW = (sw - Ui.dp(10f)).coerceAtLeast(Ui.dp(32f))
+                val measured = Ui.text.measureText(b.label)
+                if (measured > maxLabelW && measured > 0f) {
+                    ts = (ts * (maxLabelW / measured)).coerceAtLeast(Ui.dp(8.5f))
+                }
+                b.textSize = ts
             }
         }
 
@@ -792,11 +831,12 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         val cw = (w - pad * (cols + 1)) / cols
         val ch = Ui.dp(124f)
         val top = subBarBottom + Ui.dp(10f)
+        val cardTextSize = if (cw < Ui.dp(160f)) Ui.dp(13.5f) else Ui.dp(15.5f)
         for ((i, b) in buttons.items.drop(2).withIndex()) {
             val col = i % cols; val row = i / cols
             val x = pad + col * (cw + pad); val y = top + row * (ch + pad)
             b.rect.set(x, y, x + cw, y + ch)
-            b.textSize = Ui.dp(15.5f)
+            b.textSize = cardTextSize
         }
         val rows = (games.size + cols - 1) / cols
         maxScroll = maxOf(0f, top + rows * (ch + pad) - (h - pagerH) + pad)
@@ -809,47 +849,53 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         for ((idx, b) in buttons.items.withIndex()) {
             if (b === header.back || b === header.music) continue
             if (b.rect.bottom < scroll || b.rect.top > scroll + height) continue
+            c.save()
+            c.clipRect(b.rect)
             b.draw(c)
             sheenRect.set(b.rect.left + Ui.dp(3f), b.rect.top + Ui.dp(3f), b.rect.right - Ui.dp(3f), b.rect.top + b.rect.height() * 0.34f)
             Ui.roundRect(c, sheenRect, Ui.dp(11f), 0x24FFFFFF)
 
-            val g = games.getOrNull(idx - 2) ?: continue
-            if (g.category == "3D") {
-                badgeRect.set(b.rect.right - Ui.dp(38f), b.rect.top + Ui.dp(8f), b.rect.right - Ui.dp(8f), b.rect.top + Ui.dp(26f))
-                Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xEE101325.toInt())
-                Ui.textCenter(c, "3D", badgeRect.centerX(), badgeRect.centerY(), Ui.dp(10f), 0xFFFFD166.toInt())
-            } else if (g.multiPlayer) {
-                badgeRect.set(b.rect.right - Ui.dp(40f), b.rect.top + Ui.dp(8f), b.rect.right - Ui.dp(8f), b.rect.top + Ui.dp(26f))
-                Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xCC0F1226.toInt())
-                Ui.textCenter(c, "MP", badgeRect.centerX(), badgeRect.centerY(), Ui.dp(10f), 0xFF7AF2CB.toInt())
-            }
+            val g = games.getOrNull(idx - 2)
+            if (g != null) {
+                if (g.category == "3D") {
+                    badgeRect.set(b.rect.right - Ui.dp(38f), b.rect.top + Ui.dp(8f), b.rect.right - Ui.dp(8f), b.rect.top + Ui.dp(26f))
+                    Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xEE101325.toInt())
+                    Ui.textCenter(c, "3D", badgeRect.centerX(), badgeRect.centerY(), Ui.dp(10f), 0xFFFFD166.toInt())
+                } else if (g.multiPlayer) {
+                    badgeRect.set(b.rect.right - Ui.dp(40f), b.rect.top + Ui.dp(8f), b.rect.right - Ui.dp(8f), b.rect.top + Ui.dp(26f))
+                    Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xCC0F1226.toInt())
+                    Ui.textCenter(c, "MP", badgeRect.centerX(), badgeRect.centerY(), Ui.dp(10f), 0xFF7AF2CB.toInt())
+                }
 
-            if (!showPack) {
-                val rec = cachedStats[g.id]
-                if (rec != null) {
-                    val medalGlyph = when (rec.bestMedal) {
-                        1 -> "🥉"
-                        2 -> "🥈"
-                        3 -> "🥇"
-                        4 -> "💎"
-                        else -> ""
+                if (!showPack) {
+                    val rec = cachedStats[g.id]
+                    if (rec != null) {
+                        val medalGlyph = when (rec.bestMedal) {
+                            1 -> "🥉"
+                            2 -> "🥈"
+                            3 -> "🥇"
+                            4 -> "💎"
+                            else -> ""
+                        }
+                        if (medalGlyph.isNotEmpty()) {
+                            medalRect.set(b.rect.left + Ui.dp(8f), b.rect.top + Ui.dp(8f), b.rect.left + Ui.dp(30f), b.rect.top + Ui.dp(26f))
+                            Ui.roundRect(c, medalRect, Ui.dp(7f), 0xBB101325.toInt())
+                            Ui.textCenter(c, medalGlyph, medalRect.centerX(), medalRect.centerY(), Ui.dp(11f), Ui.TEXT)
+                        }
+                        val statsTs = if (b.rect.width() < Ui.dp(160f)) Ui.dp(9f) else Ui.dp(10f)
+                        Ui.textCenter(
+                            c,
+                            "▶ ${rec.playCount}× · 🔥 ${rec.currentStreak} · 🏆 ${rec.bestScore}",
+                            b.rect.centerX(),
+                            b.rect.bottom - Ui.dp(11f),
+                            statsTs,
+                            0xEEFFFFFF.toInt(),
+                            bold = true
+                        )
                     }
-                    if (medalGlyph.isNotEmpty()) {
-                        medalRect.set(b.rect.left + Ui.dp(8f), b.rect.top + Ui.dp(8f), b.rect.left + Ui.dp(30f), b.rect.top + Ui.dp(26f))
-                        Ui.roundRect(c, medalRect, Ui.dp(7f), 0xBB101325.toInt())
-                        Ui.textCenter(c, medalGlyph, medalRect.centerX(), medalRect.centerY(), Ui.dp(11f), Ui.TEXT)
-                    }
-                    Ui.textCenter(
-                        c,
-                        "▶ ${rec.playCount}× · 🔥 ${rec.currentStreak} · 🏆 ${rec.bestScore}",
-                        b.rect.centerX(),
-                        b.rect.bottom - Ui.dp(11f),
-                        Ui.dp(10f),
-                        0xEEFFFFFF.toInt(),
-                        bold = true
-                    )
                 }
             }
+            c.restore()
         }
         c.restore()
 
