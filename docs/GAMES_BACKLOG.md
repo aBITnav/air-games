@@ -1,20 +1,42 @@
 # Air Games — Game Backlog
 
-Running list of game ideas from Abhinav. Status: ✅ done · 🚧 in progress · 📝 idea
+Running list of games in Air Games. Status: ✅ done · 🚧 in progress · 📝 idea
 
-| # | Game | Category | Modes | Status | Notes |
-|---|---|---|---|---|---|
-| 1 | Ludo | Board | Single (vs bots), Multiplayer 2–4 | ✅ v0.1 | Classic rules: 6 to leave base, extra turn on 6/capture/finish, safe stars, 3 sixes forfeit |
-| 2 | Snake & Ladder | Board | Single (vs bots), Multiplayer 2–4 | ✅ v0.1 | 10×10 board, 7 snakes & 7 ladders, extra turn on 6, exact roll to 100 |
-| 3 | Double Up! | Viral | Single, Multiplayer 2–4 | ✅ v0.1 | Instagram-style 2→4→8→16 drop & merge + **built-in Game Maker (10 themes)** + live seeded multiplayer race |
-| 4 | Sky Dash | Arcade | Single | ✅ v0.1 | Subway Surfers / Reels-style 3-lane endless runner, jump/slide, coins, shield, magnet |
-| 5 | Monster Wave | Action | Single | ✅ v0.1 | Wave-based shooter with swarmers, zig-zaggers, brutes, bosses every 5th wave & power-ups |
-| 6 | Tic-Tac-Toe | Classic | Single (Easy/Hard bot), Multiplayer 2 | ✅ v0.1 | Minimax bot + 2P hotspot multiplayer |
-| 7 | Connect Four | Board | Single (vs bot), Multiplayer 2 | ✅ v0.1 | 7×6 board, drop animation, win highlight |
-| 8 | Memory Match | Puzzle | Single, Multiplayer 2–4 | ✅ v0.1 | Vector-drawn pairs, turn-based multiplayer |
-| 9 | 2048 | Puzzle | Single | ✅ v0.1 | Classic swipe merge + 1-step undo |
-| 10 | Brick Breaker | Arcade | Single | ✅ v0.1 | Procedural levels + wide paddle, multi-ball, extra life |
-| 11 | Flappy Plane | Arcade | Single | ✅ v0.1 | Air Games-themed tap-to-fly endless scroller |
-| 12 | Snake | Classic | Single | ✅ v0.1 | Swipe grid snake with golden bonus orbs |
+## v0.2.0 (32 playable games — 16 Multiplayer, 32 Single Player)
 
-_Ready to keep adding waves of games toward 100+!_
+| # | Game | Category | Modes | Status |
+|---|---|---|---|---|
+| 1 | Double Up! | Viral | Single, MP 2–4 (10-theme Game Maker) | ✅ v0.1 |
+| 2 | Sky Dash | Arcade | Single (3-lane endless runner) | ✅ v0.1 |
+| 3 | Ludo | Board | Single (vs bots), MP 2–4 | ✅ v0.1 |
+| 4 | Snake & Ladder | Board | Single (vs bots), MP 2–4 | ✅ v0.1 |
+| 5 | Monster Wave | Action | Single (wave shooter + bosses) | ✅ v0.1 |
+| 6 | Tic-Tac-Toe | Classic | Single (Easy/Hard), MP 2 | ✅ v0.1 |
+| 7 | Connect Four | Board | Single, MP 2 | ✅ v0.1 |
+| 8 | Memory Match | Puzzle | Single, MP 2–4 | ✅ v0.1 |
+| 9 | 2048 | Puzzle | Single (1-step undo) | ✅ v0.1 |
+| 10 | Brick Breaker | Arcade | Single | ✅ v0.1 |
+| 11 | Flappy Plane | Arcade | Single | ✅ v0.1 |
+| 12 | Snake | Classic | Single | ✅ v0.1 |
+| 13 | Rock Paper Scissors | Party | Single, MP 2 | ✅ v0.2 |
+| 14 | Checkers | Board | Single, MP 2 | ✅ v0.2 |
+| 15 | Dots & Boxes | Classic | Single, MP 2–4 | ✅ v0.2 |
+| 16 | Hangman | Party | Single, MP 2–4 | ✅ v0.2 |
+| 17 | Sea Battle | Board | Single, MP 2 | ✅ v0.2 |
+| 18 | Quick Draw | Party | Single, MP 2–4 | ✅ v0.2 |
+| 19 | Reversi | Board | Single, MP 2 | ✅ v0.2 |
+| 20 | Word Scramble | Party | Single, MP 2–4 | ✅ v0.2 |
+| 21 | Quiz Clash | Party | Single, MP 2–4 | ✅ v0.2 |
+| 22 | Air Pong | Arcade | Single, MP 2 | ✅ v0.2 |
+| 23 | Tower Stack | Viral | Single | ✅ v0.2 |
+| 24 | Spiral Bounce | Viral | Single | ✅ v0.2 |
+| 25 | Knife Hit | Viral | Single | ✅ v0.2 |
+| 26 | Color Switch | Viral | Single | ✅ v0.2 |
+| 27 | Block Fit | Classic | Single | ✅ v0.2 |
+| 28 | Minesweeper | Puzzle | Single | ✅ v0.2 |
+| 29 | Sudoku | Puzzle | Single | ✅ v0.2 |
+| 30 | Star Blaster | Action | Single | ✅ v0.2 |
+| 31 | Whack-a-Bot | Arcade | Single | ✅ v0.2 |
+| 32 | Pattern Pulse | Puzzle | Single | ✅ v0.2 |
+
+_Ready for Wave 3 toward 100+ games!_

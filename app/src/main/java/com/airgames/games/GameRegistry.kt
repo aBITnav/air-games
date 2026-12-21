@@ -8,18 +8,47 @@ object GameRegistry {
     val games: List<GameInfo> by lazy {
         listOf(
             // GAMES-BEGIN
-            com.airgames.games.ludo.LudoGame.INFO,
-            com.airgames.games.snakes.SnakesAndLaddersGame.INFO,
+            // Signature & Viral Reels Games
             com.airgames.games.doubleup.DoubleUpGame.INFO,
             com.airgames.games.runner.SkyDashGame.INFO,
-            com.airgames.games.shooter.MonsterShooterGame.INFO,
-            com.airgames.games.tictactoe.TicTacToeGame.INFO,
+            com.airgames.games.stack.TowerStackGame.INFO,
+            com.airgames.games.helix.SpiralBounceGame.INFO,
+            com.airgames.games.knifethrow.KnifeHitGame.INFO,
+            com.airgames.games.colorjump.ColorSwitchGame.INFO,
+
+            // Board & Strategy
+            com.airgames.games.ludo.LudoGame.INFO,
+            com.airgames.games.snakes.SnakesAndLaddersGame.INFO,
+            com.airgames.games.checkers.CheckersGame.INFO,
+            com.airgames.games.reversi.ReversiGame.INFO,
+            com.airgames.games.battleship.SeaBattleGame.INFO,
             com.airgames.games.connectfour.ConnectFourGame.INFO,
+            com.airgames.games.dots.DotsAndBoxesGame.INFO,
+
+            // Party & Word (Offline Hotspot Multiplayer!)
+            com.airgames.games.trivia.QuizClashGame.INFO,
+            com.airgames.games.reaction.QuickDrawGame.INFO,
+            com.airgames.games.rps.RpsGame.INFO,
+            com.airgames.games.hangman.HangmanGame.INFO,
+            com.airgames.games.wordscramble.WordScrambleGame.INFO,
             com.airgames.games.memory.MemoryMatchGame.INFO,
-            com.airgames.games.g2048.Game2048.INFO,
+            com.airgames.games.tictactoe.TicTacToeGame.INFO,
+
+            // Action & Arcade
+            com.airgames.games.shooter.MonsterShooterGame.INFO,
+            com.airgames.games.asteroids.StarBlasterGame.INFO,
+            com.airgames.games.pong.AirPongGame.INFO,
             com.airgames.games.bricks.BrickBreakerGame.INFO,
             com.airgames.games.flappy.FlappyPlaneGame.INFO,
+            com.airgames.games.whack.WhackABotGame.INFO,
             com.airgames.games.snake.SnakeGame.INFO,
+
+            // Puzzles & Classics
+            com.airgames.games.blockdrop.BlockFitGame.INFO,
+            com.airgames.games.g2048.Game2048.INFO,
+            com.airgames.games.sudoku.SudokuGame.INFO,
+            com.airgames.games.minesweeper.MinesweeperGame.INFO,
+            com.airgames.games.simonsays.PatternPulseGame.INFO,
             // GAMES-END
         )
     }
