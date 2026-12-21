@@ -3,3 +3,10 @@
     static void checkParameterIsNotNull(...);
     static void checkNotNullParameter(...);
 }
+
+# Preserve WebView @JavascriptInterface bridge methods and AirMesh foreground service
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keep class com.airgames.airmesh.AirMeshService { *; }
