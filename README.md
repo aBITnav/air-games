@@ -1,5 +1,10 @@
 # Air Games v3.0.0 — MEGA COOK EDITION ✈️🔥
 
+[![eAbhiSoft Games](https://img.shields.io/badge/eAbhiSoft_Games-Flagship_Product-6366f1?style=for-the-badge)](https://abitnav.github.io/eAbhiSoft/#artifacts)
+[![License: eAbhiSoft EASL-1.0](https://img.shields.io/badge/License-eAbhiSoft_EASL--1.0-06b6d4?style=for-the-badge)](https://abitnav.github.io/eAbhiSoft/license.html)
+
+> An official flagship mobile gaming release from **[eAbhiSoft](https://abitnav.github.io/eAbhiSoft/) (`eAbhiSoft Games Division`)**.
+
 Built for **20-hour flights** with **real-time synthesized music & SFX**, **tactile haptics**, **living animated UI**, **Pilot XP & Coin progression**, **global Easy / Normal / Hard / Insane difficulty modes**, and **8 true OpenGL ES 2.0 3D flagship games** (with procedural synthwave grid / bevel shaders, screen shake, dynamic FOV boost, and 3D explosion particle bursts)!
 
 ## What's brand-new in v3.0.0
@@ -15,3 +20,13 @@ Built for **20-hour flights** with **real-time synthesized music & SFX**, **tact
 
 ## Download & Install
 Download `AirGames.apk` from the latest [GitHub Release](https://github.com/aBITnav/air-games/releases), open on Android, and install!
+
+---
+
+## License & Copyright
+
+[![License: eAbhiSoft EASL-1.0](https://img.shields.io/badge/License-eAbhiSoft_EASL--1.0-6366f1?style=flat-square)](https://abitnav.github.io/eAbhiSoft/license.html)
+
+**Copyright © 2018–2026 [eAbhiSoft](https://abitnav.github.io/eAbhiSoft/) — Founded by [Abhinav Jha (`aBITnav`)](https://github.com/aBITnav)**
+
+This project is an official artifact under the **eAbhiSoft** umbrella, licensed under the **[eAbhiSoft Public License v1.0 (`EASL-1.0`)](LICENSE)** (`LicenseRef-EASL-1.0`) — see [COPYRIGHT.md](COPYRIGHT.md), [NOTICE](NOTICE), and the [Interactive License Portal](https://abitnav.github.io/eAbhiSoft/license.html).
