@@ -1,7 +1,7 @@
 // Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav)
 // Licensed under the eAbhiSoft Public License v1.0 (EASL-1.0)
 // SPDX-License-Identifier: LicenseRef-EASL-1.0
-// https://abitnav.github.io/eAbhiSoft/license.html
+// https://eabhisoft.github.io/eAbhiSoft/license.html
 
 package com.airgames.engine3d
 
@@ -9,15 +9,20 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import com.airgames.audio.SoundEngine
 import com.airgames.core.AppView
+import com.airgames.core.Progression
 import com.airgames.games.Game
+import com.airgames.juice.CameraRig
+import com.airgames.juice.HitStop
+import com.airgames.juice.SurfaceTextures
 import com.airgames.net.Session
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
-import kotlin.random.Random
+import kotlin.math.abs
 
 /**
- * Base class for true hardware-accelerated OpenGL ES 2.0 3D games.
- * Includes built-in screen shake, dynamic FOV surge, particle pool & procedural music mood!
+ * Base class for true hardware-accelerated OpenGL ES 2.0 3D games (Engine3D v3).
+ * Includes CameraRig trauma shake & FOV surge, HitStop freeze-frames, per-instance SurfaceTextures,
+ * contact shadow mesh, 3D ray picking, 60Hz battery-saver pacing, particle pool & music mood!
  */
 abstract class Game3D(app: AppView, session: Session) : Game(app, session), GLSurfaceView.Renderer {
     @Volatile private var lastNs = 0L
@@ -28,10 +33,14 @@ abstract class Game3D(app: AppView, session: Session) : Game(app, session), GLSu
     protected var glHeight = 1
     protected val particles = Particles3D(96)
     protected var fxCube: Mesh3D? = null
+    protected var shadowMesh: Mesh3D? = null
     protected var elapsedTime = 0f
 
-    // Juice: screen shake + dynamic FOV
-    @Volatile private var shakeAmt = 0f
+    // JuiceKit + per-instance procedural SurfaceTextures
+    protected val cameraRig = CameraRig(baseFov = 62f, maxOffset = 0.7f, maxRotDeg = 4f)
+    protected val hitStop = HitStop()
+    protected var surfaceTextures: SurfaceTextures? = null
+
     protected var targetFov = 62f
     private var curFov = 62f
 
@@ -42,11 +51,21 @@ abstract class Game3D(app: AppView, session: Session) : Game(app, session), GLSu
     open val musicMood: SoundEngine.Mood = SoundEngine.Mood.ACTION
 
     protected fun shake(amount: Float = 0.45f) {
-        shakeAmt = maxOf(shakeAmt, amount)
+        cameraRig.addTrauma(amount.coerceIn(0f, 1f))
     }
 
-    protected fun shakeOffsetX(): Float = if (shakeAmt > 0.01f) (Random.nextFloat() - 0.5f) * shakeAmt else 0f
-    protected fun shakeOffsetY(): Float = if (shakeAmt > 0.01f) (Random.nextFloat() - 0.5f) * shakeAmt else 0f
+    protected fun shakeOffsetX(): Float = cameraRig.offsetX
+    protected fun shakeOffsetY(): Float = cameraRig.offsetY
+    protected fun textureId(kind: Int): Int = surfaceTextures?.textureId(kind) ?: 0
+
+    /** Screen-to-world ray [ox, oy, oz, dx, dy, dz], or null if viewport/matrix is invalid. */
+    fun unprojectRay(screenX: Float, screenY: Float): FloatArray? =
+        mat.unprojectRay(screenX, screenY, glWidth, glHeight)
+
+    /** Intersects touch ray with horizontal plane `y = planeY`, returning [x, planeY, z] or null. */
+    @JvmOverloads
+    fun rayIntersectPlaneY(screenX: Float, screenY: Float, planeY: Float = 0f): FloatArray? =
+        mat.rayIntersectPlaneY(screenX, screenY, glWidth, glHeight, planeY)
 
     abstract fun onGlInit()
     abstract fun onGlFrame(dt: Float, shader: Shader3D)
@@ -68,6 +87,9 @@ abstract class Game3D(app: AppView, session: Session) : Game(app, session), GLSu
         GLES20.glClearColor(skyR, skyG, skyB, 1f)
         shader = Shader3D()
         fxCube = MeshBuilder().box(1f, 1f, 1f).build()
+        shadowMesh = MeshBuilder().shadowBlob(1f, 18).build()
+        surfaceTextures?.release()
+        surfaceTextures = SurfaceTextures().apply { createTextures() }
         lastNs = System.nanoTime()
         onGlInit()
     }
@@ -81,30 +103,54 @@ abstract class Game3D(app: AppView, session: Session) : Game(app, session), GLSu
 
     override fun onDrawFrame(gl: GL10?) {
         val s = shader ?: return
-        val now = System.nanoTime()
-        val dt = ((now - lastNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
-        lastNs = now
-        elapsedTime += dt
-        if (shakeAmt > 0f) shakeAmt = (shakeAmt - dt * 2.4f).coerceAtLeast(0f)
 
-        // Smooth dynamic FOV surge
-        if (kotlin.math.abs(targetFov - curFov) > 0.1f) {
-            curFov += (targetFov - curFov) * (dt * 6f).coerceAtMost(1f)
+        // Optional 60 Hz battery-saver frame pacing on high-refresh (120 Hz Fold) displays
+        if (Progression.powerSaver60Hz && lastNs != 0L) {
+            val targetNs = 16_666_667L
+            val elapsedNs = System.nanoTime() - lastNs
+            if (elapsedNs < targetNs) {
+                val sleepMs = (targetNs - elapsedNs) / 1_000_000L
+                if (sleepMs in 1L..16L) {
+                    try { Thread.sleep(sleepMs) } catch (_: InterruptedException) {}
+                }
+            }
+        }
+
+        val now = System.nanoTime()
+        val rawDt = ((now - lastNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+        lastNs = now
+
+        cameraRig.targetFov = targetFov
+        cameraRig.update(rawDt)
+
+        if (abs(cameraRig.fov - curFov) > 0.05f) {
+            curFov = cameraRig.fov
             mat.setPerspective(curFov, glWidth, glHeight, 0.25f, 190f)
         }
+
+        val frozen = hitStop.update(rawDt)
+        val simDt = if (frozen) 0f else rawDt
+        if (!frozen) elapsedTime += rawDt
 
         GLES20.glClearColor(skyR, skyG, skyB, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         s.use()
         s.setFog(skyR, skyG, skyB, fogDensity)
         s.setTime(elapsedTime)
-        onGlFrame(dt, s)
-        fxCube?.let { particles.updateAndDraw(dt, s, mat, it) }
+
+        // CRITICAL: Always render the scene even during HitStop (dt = 0f) so screen never flashes sky!
+        onGlFrame(simDt, s)
+        fxCube?.let { particles.updateAndDraw(rawDt, s, mat, it) }
     }
 
     override fun onDestroy() {
         val v = glView
+        val st = surfaceTextures
+        surfaceTextures = null
         glView = null
+        if (v != null && st != null) {
+            v.queueEvent { st.release() }
+        }
         v?.onPause()
         SoundEngine.setMood(SoundEngine.Mood.MENU)
         super.onDestroy()

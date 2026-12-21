@@ -1,7 +1,7 @@
 // Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav)
 // Licensed under the eAbhiSoft Public License v1.0 (EASL-1.0)
 // SPDX-License-Identifier: LicenseRef-EASL-1.0
-// https://abitnav.github.io/eAbhiSoft/license.html
+// https://eabhisoft.github.io/eAbhiSoft/license.html
 
 package com.airgames.core
 
@@ -46,16 +46,23 @@ class AppView(val activity: MainActivity) : View(activity) {
     fun destroyAll() {
         while (stack.isNotEmpty()) stack.removeAt(stack.size - 1).onDestroy()
         activity.syncGlSurface(null)
+        activity.syncPlatformViews(null)
     }
 
     private fun show(s: Screen) {
         activity.syncGlSurface(s)
+        activity.syncPlatformViews(s)
         if (width > 0 && height > 0) s.doLayout(width, height)
         invalidate()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        top?.doLayout(w, h)
+        val t = top
+        t?.doLayout(w, h)
+        if (t is PlatformViewScreen) {
+            activity.onPlatformViewSizeChanged(t, w, h)
+            t.onPlatformSizeChanged(w, h)
+        }
     }
 
     override fun onDraw(canvas: Canvas) {

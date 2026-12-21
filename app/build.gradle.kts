@@ -1,7 +1,7 @@
 // Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav)
 // Licensed under the eAbhiSoft Public License v1.0 (EASL-1.0)
 // SPDX-License-Identifier: LicenseRef-EASL-1.0
-// https://abitnav.github.io/eAbhiSoft/license.html
+// https://eabhisoft.github.io/eAbhiSoft/license.html
 
 plugins {
     id("com.android.application")
@@ -16,8 +16,12 @@ android {
         applicationId = "com.airgames"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "3.0.0"
+        versionCode = 7
+        versionName = "4.0.0"
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 
     signingConfigs {
@@ -52,4 +56,8 @@ android {
         }
     }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }
