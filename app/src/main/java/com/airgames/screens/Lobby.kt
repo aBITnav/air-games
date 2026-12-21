@@ -61,7 +61,7 @@ class HostLobbyScreen(app: AppView, private val info: GameInfo) : Screen(app) {
     }
 
     override fun layout(w: Int, h: Int) {
-        header.layout(w)
+        header.layout()
         val pad = Ui.dp(20f); val bw = minOf(w - pad * 2, Ui.dp(520f)); val cx = w / 2f
         card.set(cx - bw / 2, header.bottom, cx + bw / 2, h - Ui.dp(200f))
         hotspotBtn.rect.set(cx - bw / 2, h - Ui.dp(180f), cx + bw / 2, h - Ui.dp(116f))
@@ -143,7 +143,7 @@ class JoinScreen(app: AppView) : Screen(app) {
 
     override fun layout(w: Int, h: Int) {
         if (w == 0) return
-        header.layout(w)
+        header.layout()
         val pad = Ui.dp(20f); val bw = minOf(w - pad * 2, Ui.dp(520f)); val cx = w / 2f
         card.set(cx - bw / 2, header.bottom, cx + bw / 2, header.bottom + Ui.dp(120f))
         var y = card.bottom + Ui.dp(16f)

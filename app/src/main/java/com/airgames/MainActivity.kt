@@ -3,15 +3,21 @@ package com.airgames
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.FrameLayout
 import com.airgames.core.AppView
 import com.airgames.core.Ui
+import com.airgames.engine3d.Game3D
 import com.airgames.screens.HomeScreen
 
 class MainActivity : Activity() {
     lateinit var appView: AppView
+    private lateinit var root: FrameLayout
+    private var activeGlView: GLSurfaceView? = null
     private var permCallback: ((Boolean) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,9 +26,55 @@ class MainActivity : Activity() {
         window.statusBarColor = Ui.BG
         window.navigationBarColor = Ui.BG
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        root = FrameLayout(this)
+        root.setBackgroundColor(Ui.BG)
         appView = AppView(this)
-        setContentView(appView)
+        root.addView(appView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
         appView.push(HomeScreen(appView))
+    }
+
+    /** Mounts/unmounts a hardware-accelerated OpenGL ES view behind the transparent AppView HUD. */
+    fun syncGlSurface(top: Any?) {
+        val g3d = top as? Game3D
+        val current = activeGlView
+        if (g3d == null) {
+            if (current != null) {
+                current.onPause()
+                root.removeView(current)
+                activeGlView = null
+            }
+            appView.setBackgroundColor(Ui.BG)
+            return
+        }
+        val existing = g3d.glView
+        if (existing != null && existing === current) return
+        if (current != null) {
+            current.onPause()
+            root.removeView(current)
+        }
+        val newGl = existing ?: g3d.createGlView()
+        root.addView(newGl, 0, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        activeGlView = newGl
+        newGl.onResume()
+        appView.setBackgroundColor(0x00000000)
+    }
+
+    override fun onPause() {
+        activeGlView?.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        activeGlView?.onResume()
     }
 
     @Deprecated("Deprecated in Java")
@@ -49,6 +101,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        activeGlView?.onPause()
         appView.destroyAll()
         super.onDestroy()
     }

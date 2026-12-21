@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.view.MotionEvent
 import android.view.View
 import com.airgames.MainActivity
+import com.airgames.engine3d.Game3D
 
 /** The single View of the app. Holds a stack of [Screen]s and dispatches draw/touch to the top one. */
 @SuppressLint("ViewConstructor")
@@ -39,9 +40,11 @@ class AppView(val activity: MainActivity) : View(activity) {
 
     fun destroyAll() {
         while (stack.isNotEmpty()) stack.removeAt(stack.size - 1).onDestroy()
+        activity.syncGlSurface(null)
     }
 
     private fun show(s: Screen) {
+        activity.syncGlSurface(s)
         if (width > 0 && height > 0) s.doLayout(width, height)
         invalidate()
     }
@@ -51,8 +54,10 @@ class AppView(val activity: MainActivity) : View(activity) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(Ui.BG)
-        val t = top ?: return
+        val t = top ?: run { canvas.drawColor(Ui.BG); return }
+        if (t !is Game3D) {
+            canvas.drawColor(Ui.BG)
+        }
         if (t.width != width || t.height != height) t.doLayout(width, height)
         t.draw(canvas)
     }
