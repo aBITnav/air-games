@@ -34,7 +34,7 @@ class HomeScreen(app: AppView) : Screen(app) {
         Ui.textCenter(c, "AIR GAMES", cx, height * 0.31f, Ui.dp(40f))
         Ui.textCenter(c, "Offline games for planes, trains & anywhere", cx, height * 0.31f + Ui.dp(36f), Ui.dp(15f), Ui.MUTED, bold = false)
         buttons.draw(c)
-        Ui.textCenter(c, "v0.2 · 32 offline games · no internet required", cx, height - Ui.dp(24f), Ui.dp(12f), Ui.MUTED, bold = false)
+        Ui.textCenter(c, "v0.3 · 56 offline games · no internet required", cx, height - Ui.dp(24f), Ui.dp(12f), Ui.MUTED, bold = false)
     }
 
     private val path = android.graphics.Path()
