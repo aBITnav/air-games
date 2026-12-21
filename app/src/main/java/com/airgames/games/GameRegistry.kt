@@ -1,8 +1,8 @@
 package com.airgames.games
 
 /**
- * Every game is listed here. Only metadata lives in memory; game classes load lazily on open.
- * To add a game: create games/<id>/<Name>Game.kt with a companion `INFO`, then add it below.
+ * Every flagship game is listed here. Only metadata lives in memory; game classes load lazily on open.
+ * Plus 8,000 additional playable games (1,000 per category) generated lazily by [com.airgames.games.packs.PackCatalog].
  */
 object GameRegistry {
     val games: List<GameInfo> by lazy {
@@ -15,6 +15,28 @@ object GameRegistry {
             com.airgames.games.helix3d.HelixTower3DGame.INFO,
             com.airgames.games.stack3d.StackSpire3DGame.INFO,
             com.airgames.games.flight3d.AirCanyon3DGame.INFO,
+
+            // Popular Board Games (20 classic & modern icons!)
+            com.airgames.games.chess8.ChessGame.INFO,
+            com.airgames.games.monopoly.AirPropertyGame.INFO,
+            com.airgames.games.uno.ColorCardsGame.INFO,
+            com.airgames.games.carrom.CarromGame.INFO,
+            com.airgames.games.ludo.LudoGame.INFO,
+            com.airgames.games.snakes.SnakesAndLaddersGame.INFO,
+            com.airgames.games.chinese.StarHalmaGame.INFO,
+            com.airgames.games.dominoes.DominoesGame.INFO,
+            com.airgames.games.yahtzee.DicePokerGame.INFO,
+            com.airgames.games.backgammon.BackgammonGame.INFO,
+            com.airgames.games.gomoku.GomokuGame.INFO,
+            com.airgames.games.sorrychase.SorryChaseGame.INFO,
+            com.airgames.games.mystery.AirMysteryGame.INFO,
+            com.airgames.games.riskmini.WorldConquestGame.INFO,
+            com.airgames.games.chess.MiniChessGame.INFO,
+            com.airgames.games.checkers.CheckersGame.INFO,
+            com.airgames.games.reversi.ReversiGame.INFO,
+            com.airgames.games.mancala.MancalaGame.INFO,
+            com.airgames.games.battleship.SeaBattleGame.INFO,
+            com.airgames.games.connectfour.ConnectFourGame.INFO,
 
             // Signature & Viral Reels Games
             com.airgames.games.doubleup.DoubleUpGame.INFO,
@@ -30,17 +52,6 @@ object GameRegistry {
             com.airgames.games.bounce.GravityFlipGame.INFO,
             com.airgames.games.colorsort.TubeSortGame.INFO,
 
-            // Board & Strategy
-            com.airgames.games.ludo.LudoGame.INFO,
-            com.airgames.games.snakes.SnakesAndLaddersGame.INFO,
-            com.airgames.games.chess.MiniChessGame.INFO,
-            com.airgames.games.checkers.CheckersGame.INFO,
-            com.airgames.games.reversi.ReversiGame.INFO,
-            com.airgames.games.mancala.MancalaGame.INFO,
-            com.airgames.games.battleship.SeaBattleGame.INFO,
-            com.airgames.games.connectfour.ConnectFourGame.INFO,
-            com.airgames.games.dots.DotsAndBoxesGame.INFO,
-
             // Party & Word (Offline Hotspot Multiplayer!)
             com.airgames.games.trivia.QuizClashGame.INFO,
             com.airgames.games.flagquiz.FlagDashGame.INFO,
@@ -53,6 +64,7 @@ object GameRegistry {
             com.airgames.games.rps.RpsGame.INFO,
             com.airgames.games.memory.MemoryMatchGame.INFO,
             com.airgames.games.tictactoe.TicTacToeGame.INFO,
+            com.airgames.games.dots.DotsAndBoxesGame.INFO,
 
             // Action & Arcade
             com.airgames.games.shooter.MonsterShooterGame.INFO,
