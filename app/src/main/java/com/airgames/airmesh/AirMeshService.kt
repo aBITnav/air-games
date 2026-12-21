@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import com.airgames.MainActivity
+import com.airgames.games.partyweb.PartyRoomEngine
 import com.airgames.net.Device
 import com.airgames.net.Hotspot
 import java.io.File
@@ -77,6 +78,7 @@ class AirMeshService : Service() {
     private var wsServer: WsServer? = null
     private var peerChunkServer: PeerChunkServer? = null
     private var nsdAdvertiser: NsdAdvertiser? = null
+    private var partyRoomEngine: PartyRoomEngine? = null
 
     override fun onBind(intent: Intent?): IBinder = binder
 
@@ -145,6 +147,9 @@ class AirMeshService : Service() {
             readyFlag = false
             isRunning = true
             myGen = ++bootGeneration
+            if (readyLatch.count == 0L) {
+                readyLatch = CountDownLatch(1)
+            }
             myLatch = readyLatch
         }
 
@@ -163,9 +168,15 @@ class AirMeshService : Service() {
                     var pcs: PeerChunkServer? = null
                     var http: HttpServer? = null
                     var nsd: NsdAdvertiser? = null
+                    var engine: PartyRoomEngine? = null
                     try {
+                        val createdEngine = PartyRoomEngine()
+                        engine = createdEngine
                         val createdWs = WsServer(WsServer.DEFAULT_PORT, sharedTracker).apply {
                             relayOnly = relayOnlyFlag
+                            for (gameId in PartyRoomEngine.SUPPORTED_GAMES) {
+                                registerGameHost(gameId, createdEngine)
+                            }
                             for ((gameId, host) in pendingGameHosts) {
                                 registerGameHost(gameId, host)
                             }
@@ -190,7 +201,7 @@ class AirMeshService : Service() {
                             infoProvider = {
                                 HttpServer.InfoSnapshot(
                                     hostName = Device.name(this@AirMeshService),
-                                    version = "4.0.0",
+                                    version = "4.1.0",
                                     ips = prioritizedIps(),
                                     wsPort = createdWs.boundPort,
                                     httpPort = HttpServer.DEFAULT_PORT,
@@ -207,6 +218,7 @@ class AirMeshService : Service() {
                         createdNsd.start(createdHttp.boundPort)
                         nsd = createdNsd
 
+                        partyRoomEngine = createdEngine
                         wsServer = createdWs
                         peerChunkServer = createdPcs
                         httpServer = createdHttp
@@ -218,6 +230,7 @@ class AirMeshService : Service() {
                         try { http?.stop() } catch (_: Exception) {}
                         try { pcs?.stop() } catch (_: Exception) {}
                         try { ws?.stop() } catch (_: Exception) {}
+                        try { engine?.shutdown() } catch (_: Exception) {}
                         readyFlag = false
                         isRunning = false
                         failedMsg = e.message ?: "AirMesh start failed"
@@ -264,6 +277,9 @@ class AirMeshService : Service() {
 
             try { wsServer?.stop() } catch (_: Exception) {}
             wsServer = null
+
+            try { partyRoomEngine?.shutdown() } catch (_: Exception) {}
+            partyRoomEngine = null
 
             try { httpServer?.stop() } catch (_: Exception) {}
             httpServer = null
@@ -446,7 +462,15 @@ class AirMeshService : Service() {
             val maxPlayers: Int = 10
         )
 
-        private val cartridgeMetadata = ConcurrentHashMap<String, CartridgeMeta>()
+        private val cartridgeMetadata = ConcurrentHashMap<String, CartridgeMeta>().apply {
+            put("impostor", CartridgeMeta("Impostor Air", "4.1.0", "index.html", "Cabin tasks, vents & emergency votes", "Viral", 4, 10))
+            put("sketch", CartridgeMeta("Sketch Rush", "4.1.0", "index.html", "Real-time drawing & live speed guesses", "Viral", 2, 10))
+            put("telephone", CartridgeMeta("Broken Phone", "4.1.0", "index.html", "Draw, guess & hilarious comic reveal", "Viral", 3, 10))
+            put("spygrid", CartridgeMeta("Spy Grid", "4.1.0", "index.html", "5x5 team word clues & secret keycard", "Viral", 4, 10))
+            put("bombword", CartridgeMeta("Bomb Word", "4.1.0", "index.html", "Type a syllable word before the fuse blows", "Viral", 2, 10))
+            put("bluff", CartridgeMeta("Bluff Clash", "4.1.0", "index.html", "Write witty bluffs & vote head-to-head", "Viral", 3, 10))
+            put("mafia", CartridgeMeta("Nightfall Mafia", "4.1.0", "index.html", "Secret roles, night actions & town votes", "Viral", 4, 12))
+        }
 
         fun registerCartridgeMeta(id: String, meta: CartridgeMeta) {
             cartridgeMetadata[id] = meta

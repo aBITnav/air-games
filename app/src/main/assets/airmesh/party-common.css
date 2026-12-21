@@ -1,0 +1,355 @@
+/*
+ * Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+ * SPDX-License-Identifier: LicenseRef-EASL-1.0
+ * https://eabhisoft.github.io/eAbhiSoft/license.html
+ */
+
+:root {
+  --am-bg: #0B1020;
+  --am-card: #141B30;
+  --am-card-elev: #1B2542;
+  --am-border: rgba(148, 163, 184, 0.18);
+  --am-blue: #4F8CFF;
+  --am-mint: #00D4AA;
+  --am-danger: #FF5C7A;
+  --am-warn: #FFB648;
+  --am-purple: #9B5DE5;
+  --am-text: #F4F7FF;
+  --am-muted: #94A3C8;
+  --am-radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--am-bg);
+  color: var(--am-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  touch-action: manipulation;
+  overscroll-behavior: contain;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+input, textarea {
+  user-select: text;
+}
+
+.am-shell {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  background: radial-gradient(circle at top center, rgba(79, 140, 255, 0.10), transparent 55%), var(--am-bg);
+}
+
+/* Native / Standalone Top HUD Bar */
+.am-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 12px;
+  background: rgba(20, 27, 48, 0.94);
+  border-bottom: 1px solid var(--am-border);
+  flex-shrink: 0;
+  z-index: 40;
+}
+
+.am-topbar.hidden {
+  display: none !important;
+}
+
+.am-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.am-topbar-title {
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.am-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Game Stage Container */
+.am-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Lobby Overlay (Native / Standalone waiting room) */
+.am-lobby-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(11, 16, 32, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+}
+
+.am-lobby-overlay.hidden {
+  display: none !important;
+}
+
+.am-lobby-card {
+  width: 100%;
+  max-width: 460px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--am-card);
+  border: 1px solid var(--am-border);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.am-lobby-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.am-lobby-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.am-lobby-sub {
+  font-size: 12px;
+  color: var(--am-muted);
+}
+
+.am-player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.am-player-chip {
+  background: var(--am-card-elev);
+  border: 1px solid var(--am-border);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.am-player-chip.is-bot {
+  border-style: dashed;
+  color: var(--am-muted);
+}
+
+.am-lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.am-lobby-actions .am-btn {
+  flex: 1 1 130px;
+}
+
+/* Shared Cards, Chips, Inputs, Buttons */
+.am-card {
+  background: var(--am-card);
+  border: 1px solid var(--am-border);
+  border-radius: var(--am-radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.am-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.am-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.am-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.am-chip-blue { background: rgba(79, 140, 255, 0.18); color: var(--am-blue); }
+.am-chip-mint { background: rgba(0, 212, 170, 0.18); color: var(--am-mint); }
+.am-chip-warn { background: rgba(255, 182, 72, 0.18); color: var(--am-warn); }
+.am-chip-danger { background: rgba(255, 92, 122, 0.18); color: var(--am-danger); }
+.am-chip-muted { background: rgba(148, 163, 200, 0.15); color: var(--am-muted); }
+
+.am-btn {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--am-text);
+  background: var(--am-card-elev);
+  transition: transform 0.08s ease, opacity 0.12s ease;
+}
+
+.am-btn:active { transform: scale(0.97); }
+.am-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.am-btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12px; border-radius: 9px; }
+.am-btn-primary { background: var(--am-blue); color: #FFFFFF; }
+.am-btn-mint { background: var(--am-mint); color: #05131E; }
+.am-btn-warn { background: var(--am-warn); color: #191003; }
+.am-btn-danger { background: var(--am-danger); color: #FFFFFF; }
+.am-btn-ghost { background: rgba(255, 255, 255, 0.07); border: 1px solid var(--am-border); }
+
+.am-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--am-border);
+  background: #0D1428;
+  color: var(--am-text);
+  font-size: 14px;
+  outline: none;
+}
+
+.am-input:focus {
+  border-color: var(--am-blue);
+  box-shadow: 0 0 0 2px rgba(79, 140, 255, 0.25);
+}
+
+.am-timer-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #090E1C;
+  overflow: hidden;
+}
+
+.am-timer-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--am-mint), var(--am-blue));
+  transition: width 0.25s linear;
+}
+
+.am-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 12.5px;
+  padding: 8px;
+  background: #0D1428;
+  border-radius: 10px;
+  border: 1px solid var(--am-border);
+}
+
+.am-chat-msg.system { color: var(--am-warn); font-style: italic; }
+.am-chat-msg.correct { color: var(--am-mint); font-weight: 700; }
+
+.am-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 120;
+  background: var(--am-card-elev);
+  color: var(--am-text);
+  border: 1px solid var(--am-blue);
+  border-radius: 12px;
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 700;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.am-toast.hidden {
+  display: none !important;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Samsung Galaxy Fold cover display (~320px wide) */
+@media (max-width: 380px) {
+  .am-stage {
+    padding: 8px;
+    gap: 8px;
+  }
+  .am-topbar {
+    padding: 5px 8px;
+    min-height: 40px;
+  }
+  .am-topbar-title {
+    font-size: 12.5px;
+  }
+  .am-card {
+    padding: 10px;
+  }
+  .am-btn {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}

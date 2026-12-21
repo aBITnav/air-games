@@ -1,0 +1,113 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Bomb Word · AirMesh Party</title>
+  <link rel="stylesheet" href="/party-common.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="am-shell">
+    <main id="bw-stage" class="am-stage bw-stage">
+      <!-- Compact Match HUD + Banner -->
+      <section class="bw-hud" aria-label="Match Status">
+        <div class="bw-hud-top">
+          <div class="bw-hud-pills">
+            <span id="hud-round" class="am-chip am-chip-blue">Turn #1</span>
+            <span id="hud-used" class="am-chip am-chip-muted">0 words</span>
+            <span id="hud-diff" class="am-chip am-chip-warn">Normal</span>
+          </div>
+          <div id="hud-last-word" class="bw-last-word hidden" aria-live="polite">
+            <span class="bw-last-label">Last:</span>
+            <strong id="hud-last-text"></strong>
+          </div>
+        </div>
+        <div id="hud-banner" class="bw-banner" role="status" aria-live="polite">
+          Waiting for players to join…
+        </div>
+      </section>
+
+      <!-- Player Ring / Cards -->
+      <section id="players-ring" class="bw-players-ring" aria-label="Players">
+        <!-- Populated dynamically -->
+      </section>
+
+      <!-- Central Animated Bomb Arena -->
+      <section id="bomb-arena" class="bw-arena" aria-label="Bomb Arena">
+        <canvas id="bomb-canvas" class="bw-canvas"></canvas>
+
+        <div class="bw-bomb-overlay">
+          <div id="bomb-holder-tag" class="bw-holder-tag">Ready</div>
+          <div id="syllable-badge" class="bw-syllable-badge" aria-label="Active Syllable">
+            <span id="syllable-text">--</span>
+          </div>
+          <div id="bomb-timer-pill" class="bw-timer-pill">--s</div>
+        </div>
+
+        <div id="arena-callout" class="bw-callout hidden" aria-live="polite"></div>
+      </section>
+
+      <!-- Fast Word Input & Live Draft Mirror Dock -->
+      <section id="input-dock" class="bw-input-dock" aria-label="Word Entry">
+        <div class="bw-turn-bar">
+          <span id="turn-prompt" class="bw-turn-prompt">Waiting for round start…</span>
+          <span id="live-mirror" class="bw-live-mirror hidden"></span>
+        </div>
+
+        <form id="word-form" class="bw-word-form" autocomplete="off">
+          <div id="input-wrap" class="bw-input-wrap">
+            <input
+              id="word-input"
+              class="am-input bw-word-input"
+              type="text"
+              maxlength="28"
+              placeholder="Wait for your turn…"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              enterkeyhint="send"
+              disabled
+            >
+            <span id="syl-match-pill" class="bw-syl-check hidden">✓</span>
+          </div>
+          <button id="submit-btn" class="am-btn am-btn-mint bw-submit-btn" type="submit" disabled>
+            PASS
+          </button>
+        </form>
+
+        <div id="input-feedback" class="bw-feedback" role="alert" aria-live="assertive"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Winner Celebration Overlay -->
+  <div id="gameover-overlay" class="bw-gameover-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="bw-gameover-card">
+      <div class="bw-trophy" aria-hidden="true">🏆</div>
+      <h2 id="gameover-title" class="bw-gameover-title">Winner!</h2>
+      <p id="gameover-sub" class="bw-gameover-sub"></p>
+
+      <ol id="gameover-standings" class="bw-standings"></ol>
+
+      <div class="bw-gameover-actions">
+        <button id="play-again-btn" class="am-btn am-btn-mint" type="button">Play Again</button>
+        <button id="gameover-exit-btn" class="am-btn am-btn-ghost" type="button">Exit</button>
+      </div>
+      <div id="gameover-wait-hint" class="bw-wait-hint hidden">Waiting for host to start next match…</div>
+    </div>
+  </div>
+
+  <script src="/party-common.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

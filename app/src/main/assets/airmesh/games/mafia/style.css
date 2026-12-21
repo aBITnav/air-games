@@ -1,0 +1,695 @@
+/*
+ * Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+ * SPDX-License-Identifier: LicenseRef-EASL-1.0
+ * https://eabhisoft.github.io/eAbhiSoft/license.html
+ */
+
+:root {
+  --mf-card-bg: rgba(16, 22, 42, 0.84);
+  --mf-card-elev: rgba(25, 34, 62, 0.9);
+  --mf-border: rgba(148, 163, 200, 0.22);
+  --mf-accent: #6EA8FF;
+  --mf-glow: rgba(110, 168, 255, 0.22);
+  --mf-crimson: #FF5C7A;
+  --mf-gold: #FFB648;
+  --mf-emerald: #00D4AA;
+}
+
+.mafia-shell {
+  position: relative;
+  background: transparent;
+  transition: color 0.6s ease;
+}
+
+/* Phase Themes (background rendered by #sky-canvas, cards adapt seamlessly) */
+.mafia-shell.theme-night {
+  --mf-card-bg: rgba(14, 20, 40, 0.86);
+  --mf-card-elev: rgba(22, 31, 60, 0.92);
+  --mf-border: rgba(130, 158, 220, 0.24);
+  --mf-accent: #7BA4FF;
+  --mf-glow: rgba(123, 164, 255, 0.22);
+}
+
+.mafia-shell.theme-dawn {
+  --mf-card-bg: rgba(34, 22, 44, 0.82);
+  --mf-card-elev: rgba(50, 32, 58, 0.9);
+  --mf-border: rgba(255, 182, 118, 0.30);
+  --mf-accent: #FFB648;
+  --mf-glow: rgba(255, 166, 92, 0.24);
+}
+
+.mafia-shell.theme-day {
+  --mf-card-bg: rgba(20, 28, 46, 0.82);
+  --mf-card-elev: rgba(30, 42, 68, 0.9);
+  --mf-border: rgba(255, 206, 128, 0.28);
+  --mf-accent: #FFD166;
+  --mf-glow: rgba(255, 209, 102, 0.22);
+}
+
+.mafia-shell.theme-verdict {
+  --mf-card-bg: rgba(36, 18, 30, 0.86);
+  --mf-card-elev: rgba(54, 26, 42, 0.92);
+  --mf-border: rgba(255, 118, 128, 0.30);
+  --mf-accent: #FF7A70;
+  --mf-glow: rgba(255, 110, 100, 0.25);
+}
+
+.mafia-shell.theme-town-win {
+  --mf-card-bg: rgba(16, 32, 46, 0.84);
+  --mf-card-elev: rgba(24, 48, 66, 0.92);
+  --mf-border: rgba(0, 212, 170, 0.36);
+  --mf-accent: #00D4AA;
+  --mf-glow: rgba(0, 212, 170, 0.26);
+}
+
+.mafia-shell.theme-mafia-win {
+  --mf-card-bg: rgba(32, 10, 18, 0.88);
+  --mf-card-elev: rgba(50, 16, 26, 0.94);
+  --mf-border: rgba(255, 92, 122, 0.38);
+  --mf-accent: #FF5C7A;
+  --mf-glow: rgba(255, 92, 122, 0.28);
+}
+
+.mafia-sky-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.am-topbar {
+  position: relative;
+  z-index: 40;
+  backdrop-filter: blur(10px);
+}
+
+.mafia-stage {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mafia-card {
+  background: var(--mf-card-bg);
+  border-color: var(--mf-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  backdrop-filter: blur(10px);
+  transition: background-color 0.6s ease, border-color 0.6s ease, box-shadow 0.6s ease;
+}
+
+/* HUD */
+.hud-badges {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.phase-chip {
+  background: var(--mf-glow);
+  color: var(--mf-accent);
+  border: 1px solid var(--mf-border);
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.timer-chip {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--am-text);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  justify-content: center;
+}
+
+.timer-chip.is-urgent {
+  background: rgba(255, 92, 122, 0.24);
+  color: #FF8AA0;
+  animation: pulseWarn 0.8s ease-in-out infinite;
+}
+
+.phase-banner {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--am-text);
+}
+
+/* Secret Tap-to-Peek Role Card */
+.role-card {
+  padding: 0;
+  overflow: hidden;
+  border-width: 1.5px;
+}
+
+.role-card.role-mafia { border-color: rgba(255, 92, 122, 0.55); }
+.role-card.role-doctor { border-color: rgba(0, 212, 170, 0.55); }
+.role-card.role-detective { border-color: rgba(79, 140, 255, 0.6); }
+.role-card.role-villager { border-color: rgba(255, 182, 72, 0.48); }
+
+.role-peek-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 12px;
+  cursor: pointer;
+  display: block;
+  font-family: inherit;
+  transition: background-color 0.15s ease;
+}
+
+.role-peek-btn:active {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.role-hidden-view {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.role-hidden-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.role-seal {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(79, 140, 255, 0.16);
+  border: 1px dashed rgba(123, 164, 255, 0.45);
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.role-hidden-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--am-text);
+}
+
+.role-hidden-sub {
+  font-size: 11.5px;
+  color: var(--am-muted);
+  margin-top: 2px;
+}
+
+.role-revealed-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: fadeSlideIn 0.18s ease-out;
+}
+
+.role-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--mf-card-elev);
+  border: 1px solid var(--mf-border);
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  flex-shrink: 0;
+}
+
+.role-name-row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.role-title {
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.role-status-sub {
+  font-size: 11.5px;
+  color: var(--am-muted);
+  margin-top: 2px;
+}
+
+.role-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #DCE4FA;
+}
+
+.role-extra {
+  background: rgba(10, 14, 28, 0.56);
+  border: 1px solid rgba(255, 92, 122, 0.32);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.role-extra.role-intel {
+  border-color: rgba(79, 140, 255, 0.42);
+}
+
+.role-extra-label {
+  font-weight: 800;
+  color: var(--am-warn);
+}
+
+.role-extra.role-intel .role-extra-label {
+  color: #82B1FF;
+}
+
+.role-extra-val {
+  font-weight: 700;
+  color: var(--am-text);
+}
+
+/* Phase Action Panels */
+.phase-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fadeSlideIn 0.22s ease-out;
+}
+
+.panel-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 8px 4px;
+}
+
+.panel-icon {
+  font-size: 36px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.panel-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #CBD5EE;
+}
+
+/* Target Selection Grid (Night Actions & Day Voting) */
+.target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+}
+
+.target-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px 11px;
+  min-height: 64px;
+  border-radius: 12px;
+  border: 1px solid var(--mf-border);
+  background: var(--mf-card-elev);
+  color: var(--am-text);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.target-btn:hover:not(:disabled) {
+  border-color: var(--mf-accent);
+  background: rgba(36, 48, 86, 0.95);
+}
+
+.target-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.target-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.target-btn.is-selected {
+  border-color: var(--mf-accent);
+  box-shadow: 0 0 0 2px var(--mf-glow);
+}
+
+.target-btn.is-mafia-ally {
+  border-style: dashed;
+  border-color: rgba(255, 92, 122, 0.45);
+  opacity: 0.68;
+}
+
+.target-head {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.target-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.target-name {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.target-meta {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mf-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day-skip-row {
+  display: flex;
+}
+
+.skip-btn {
+  width: 100%;
+}
+
+/* Status Callouts & Villager Watch */
+.status-callout {
+  background: rgba(15, 23, 44, 0.72);
+  border: 1px solid var(--mf-border);
+  border-radius: 11px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #E2E8F8;
+  text-align: center;
+}
+
+.status-callout.is-mint {
+  border-color: rgba(0, 212, 170, 0.45);
+  background: rgba(0, 212, 170, 0.12);
+  color: #7EFCE1;
+}
+
+.status-callout.is-intel {
+  border-color: rgba(79, 140, 255, 0.48);
+  background: rgba(79, 140, 255, 0.14);
+  color: #B4D0FF;
+}
+
+.status-callout.is-dead {
+  border-color: rgba(148, 163, 200, 0.35);
+  color: var(--am-muted);
+}
+
+.villager-watch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(11, 16, 32, 0.62);
+  border: 1px solid rgba(255, 182, 72, 0.28);
+}
+
+.lantern-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 92, 0.36), rgba(255, 140, 50, 0.08));
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  animation: lanternGlow 2.4s ease-in-out infinite;
+}
+
+.villager-watch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: #CBD5EE;
+}
+
+.villager-watch-text strong {
+  color: var(--am-warn);
+  font-size: 13.5px;
+}
+
+/* Townsfolk Roster Strip */
+.section-label {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--am-muted);
+}
+
+.muted-note {
+  font-size: 11.5px;
+  color: var(--am-muted);
+}
+
+.roster-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.roster-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--mf-card-elev);
+  border: 1px solid var(--mf-border);
+}
+
+.roster-pill.is-me {
+  border-color: var(--mf-accent);
+}
+
+.roster-pill.is-dead {
+  opacity: 0.5;
+  text-decoration: line-through;
+  filter: grayscale(0.6);
+}
+
+.roster-pill.has-voted {
+  border-color: rgba(0, 212, 170, 0.5);
+}
+
+/* Game Over Role Reveal Roster */
+.roster-reveal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reveal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--mf-card-elev);
+  border: 1px solid var(--mf-border);
+  font-size: 12.5px;
+}
+
+.reveal-row.is-dead {
+  opacity: 0.72;
+}
+
+.reveal-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.reveal-name {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reveal-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.play-again-btn {
+  width: 100%;
+}
+
+/* Town Square Chat */
+.mafia-chat-log {
+  min-height: 84px;
+  max-height: 155px;
+  background: rgba(9, 13, 26, 0.76);
+}
+
+.am-chat-msg {
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.am-chat-sender {
+  font-weight: 800;
+  color: #9DC1FF;
+  margin-right: 4px;
+}
+
+.am-chat-msg.is-me .am-chat-sender {
+  color: var(--am-mint);
+}
+
+.quick-chat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.quick-chip {
+  border: 1px solid var(--mf-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--am-text);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.quick-chip:active {
+  transform: scale(0.96);
+}
+
+.chat-form {
+  display: flex;
+  gap: 6px;
+}
+
+.chat-form .am-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(9, 13, 26, 0.85);
+}
+
+.chat-send-btn {
+  flex-shrink: 0;
+}
+
+/* Impact Micro-FX */
+.fx-shake {
+  animation: cardShake 0.42s ease;
+}
+
+.fx-glow {
+  animation: cardGlow 0.8s ease;
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseWarn {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes lanternGlow {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 182, 72, 0.25); transform: scale(1); }
+  50% { box-shadow: 0 0 22px rgba(255, 182, 72, 0.55); transform: scale(1.05); }
+}
+
+@keyframes cardShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes cardGlow {
+  0% { box-shadow: 0 0 0 rgba(0, 212, 170, 0); }
+  45% { box-shadow: 0 0 26px rgba(0, 212, 170, 0.45); }
+  100% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32); }
+}
+
+/* Galaxy Fold Cover (~320px) & Compact Phones */
+@media (max-width: 380px) {
+  .target-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .target-btn {
+    padding: 8px;
+    min-height: 56px;
+  }
+  .panel-title {
+    font-size: 15.5px;
+  }
+  .mafia-chat-log {
+    max-height: 120px;
+  }
+}

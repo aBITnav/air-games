@@ -659,6 +659,13 @@ class WsServer(
                     sendError(conn, "not_found", "Not in a room")
                     return
                 }
+                val isMember = synchronized(room) {
+                    conn.currentRoomId == room.roomId && room.players.any { it.peerId == conn.peerId }
+                }
+                if (!isMember) {
+                    sendError(conn, "not_in_room", "Join room first")
+                    return
+                }
                 val payload = obj["payload"]
                 val targetPeer = (obj["to"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
                 val host = gameHostFor(room.gameId)

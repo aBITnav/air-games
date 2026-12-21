@@ -1,0 +1,202 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Impostor Air · AirMesh Party</title>
+  <link rel="stylesheet" href="/party-common.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="am-shell">
+    <main class="am-stage imp-stage" id="imp-stage">
+      <!-- Top Role & Task Progress HUD -->
+      <section class="imp-hud am-card" aria-label="Flight Status">
+        <div class="imp-hud-top">
+          <div class="imp-role-wrap">
+            <span id="imp-role-badge" class="am-chip am-chip-blue">STANDBY</span>
+            <span id="imp-room-badge" class="am-chip am-chip-muted">Lounge</span>
+          </div>
+          <div class="imp-progress-wrap">
+            <div class="imp-progress-head">
+              <span class="imp-progress-label">Cabin Tasks</span>
+              <span id="imp-task-pct" class="imp-progress-pct">0%</span>
+            </div>
+            <div class="am-timer-track imp-task-track">
+              <div id="imp-task-fill" class="am-timer-fill imp-task-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <div id="imp-banner" class="imp-banner">Waiting for Flight 404 departure…</div>
+      </section>
+
+      <!-- Main Responsive Split: Cabin Map + Control Deck -->
+      <div class="imp-layout">
+        <!-- Interactive Cabin Map -->
+        <section class="imp-map-card am-card" aria-label="Cabin Map">
+          <div class="imp-canvas-wrap" id="imp-canvas-wrap">
+            <canvas id="cabin-map" aria-label="Flight 404 Cabin Map"></canvas>
+            <div id="imp-lights-overlay" class="imp-lights-overlay hidden" aria-hidden="true">
+              <span class="imp-lights-pill">LIGHTS SABOTAGED · FIX IN ENGINES / CARGO</span>
+            </div>
+          </div>
+          <!-- Quick Room Pills (1-tap movement for narrow screens) -->
+          <div id="imp-room-pills" class="imp-room-pills" role="group" aria-label="Move to Room"></div>
+        </section>
+
+        <!-- Action Deck & Tasks / Intel -->
+        <aside class="imp-side-col">
+          <section class="imp-actions-card am-card" aria-label="Actions">
+            <div class="am-row-between">
+              <span class="imp-section-title">Flight Controls</span>
+              <span id="imp-alive-count" class="am-chip am-chip-muted">0 Alive</span>
+            </div>
+
+            <div id="imp-action-grid" class="imp-action-grid">
+              <button id="btn-task" class="am-btn am-btn-mint imp-action-btn" type="button" disabled>
+                <span class="imp-btn-ico">🛠</span>
+                <span class="imp-btn-lbl">Do Task</span>
+              </button>
+              <button id="btn-fix" class="am-btn am-btn-warn imp-action-btn hidden" type="button">
+                <span class="imp-btn-ico">⚡</span>
+                <span class="imp-btn-lbl">Fix Lights</span>
+              </button>
+              <button id="btn-report" class="am-btn am-btn-warn imp-action-btn" type="button" disabled>
+                <span class="imp-btn-ico">📢</span>
+                <span class="imp-btn-lbl">Report Body</span>
+              </button>
+              <button id="btn-emergency" class="am-btn am-btn-primary imp-action-btn" type="button" disabled>
+                <span class="imp-btn-ico">🚨</span>
+                <span class="imp-btn-lbl">Emergency</span>
+              </button>
+
+              <!-- Impostor-only buttons -->
+              <button id="btn-kill" class="am-btn am-btn-danger imp-action-btn hidden" type="button" disabled>
+                <span class="imp-btn-ico">🗡</span>
+                <span class="imp-btn-lbl">Kill</span>
+                <span id="kill-cd-badge" class="imp-cd-badge hidden">10s</span>
+              </button>
+              <button id="btn-vent" class="am-btn am-btn-ghost imp-action-btn hidden" type="button" disabled>
+                <span class="imp-btn-ico">🕳</span>
+                <span class="imp-btn-lbl">Vent</span>
+              </button>
+              <button id="btn-sabotage" class="am-btn am-btn-danger imp-action-btn hidden" type="button" disabled>
+                <span class="imp-btn-ico">💡</span>
+                <span class="imp-btn-lbl">Sabotage Lights</span>
+              </button>
+            </div>
+
+            <!-- Impostor target picker when multiple crewmates share a room -->
+            <div id="imp-kill-targets" class="imp-kill-targets hidden"></div>
+          </section>
+
+          <!-- Crewmate Task List / Impostor Intel Card -->
+          <section class="imp-intel-card am-card" aria-label="Mission Manifest">
+            <div class="am-row-between">
+              <span id="imp-intel-title" class="imp-section-title">Assigned Tasks</span>
+              <span id="imp-intel-sub" class="am-chip am-chip-blue">0/3 Done</span>
+            </div>
+            <ul id="imp-task-list" class="imp-task-list"></ul>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Mini-Task Modal -->
+  <div id="task-modal" class="imp-modal hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="imp-modal-card">
+      <div class="am-row-between">
+        <div>
+          <h2 id="task-modal-title" class="imp-modal-title">Cabin Task</h2>
+          <div id="task-modal-sub" class="imp-modal-sub">Complete to boost cabin readiness</div>
+        </div>
+        <button id="task-close-btn" class="am-btn am-btn-ghost am-btn-sm" type="button">Close</button>
+      </div>
+      <div id="task-body" class="imp-task-body"></div>
+    </div>
+  </div>
+
+  <!-- Emergency Meeting & Voting Modal -->
+  <div id="meeting-overlay" class="imp-modal hidden" role="dialog" aria-modal="true" aria-labelledby="meeting-title">
+    <div class="imp-meeting-card">
+      <div class="imp-meeting-head">
+        <div>
+          <span class="am-chip am-chip-danger">EMERGENCY MEETING</span>
+          <h2 id="meeting-title" class="imp-modal-title">Cabin Tribunal</h2>
+          <div id="meeting-reason" class="imp-modal-sub">Discuss and vote out the Impostor</div>
+        </div>
+        <div class="imp-meeting-timer-box">
+          <span id="meeting-time" class="imp-meeting-time">35s</span>
+          <span id="meeting-vote-count" class="imp-meeting-votes">0/0 voted</span>
+        </div>
+      </div>
+      <div class="am-timer-track">
+        <div id="meeting-timer-fill" class="am-timer-fill" style="width: 100%"></div>
+      </div>
+
+      <div class="imp-meeting-split">
+        <!-- Vote Grid -->
+        <div class="imp-vote-col">
+          <div id="meeting-vote-grid" class="imp-vote-grid"></div>
+          <button id="btn-skip-vote" class="am-btn am-btn-ghost imp-skip-btn" type="button">
+            Skip Vote
+          </button>
+        </div>
+
+        <!-- Live Meeting Chat -->
+        <div class="imp-chat-col">
+          <div id="meeting-chat-log" class="am-chat-log imp-chat-log" aria-live="polite"></div>
+          <div class="imp-quick-chats" id="imp-quick-chats">
+            <button class="am-btn am-btn-ghost am-btn-sm imp-qchat" type="button" data-msg="Where?">Where?</button>
+            <button class="am-btn am-btn-ghost am-btn-sm imp-qchat" type="button" data-msg="Who is sus?">Sus?</button>
+            <button class="am-btn am-btn-ghost am-btn-sm imp-qchat" type="button" data-msg="I was doing tasks!">Tasks</button>
+            <button class="am-btn am-btn-ghost am-btn-sm imp-qchat" type="button" data-msg="Let's skip for now.">Skip</button>
+          </div>
+          <form id="meeting-chat-form" class="imp-chat-form">
+            <input id="meeting-chat-input" class="am-input" type="text" maxlength="140" placeholder="Type accusation or alibi…" autocomplete="off">
+            <button class="am-btn am-btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dramatic Airlock Ejection Overlay -->
+  <div id="eject-overlay" class="imp-eject-overlay hidden" aria-live="assertive">
+    <canvas id="eject-canvas" class="imp-eject-canvas"></canvas>
+    <div class="imp-eject-caption">
+      <div id="eject-headline" class="imp-eject-headline">Airlock Engaged</div>
+      <div id="eject-sub" class="imp-eject-sub">Calculating orbital trajectory…</div>
+    </div>
+  </div>
+
+  <!-- Game Over Summary Overlay -->
+  <div id="gameover-overlay" class="imp-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="imp-gameover-card">
+      <div class="imp-gameover-head">
+        <span id="gameover-chip" class="am-chip am-chip-mint">VICTORY</span>
+        <h2 id="gameover-title" class="imp-gameover-title">Crewmates Win!</h2>
+        <div id="gameover-banner" class="imp-modal-sub">All cabin tasks completed!</div>
+      </div>
+      <div id="gameover-my-score" class="imp-score-banner">Your Score: 0</div>
+      <ul id="gameover-roster" class="imp-gameover-roster"></ul>
+      <div class="imp-gameover-actions">
+        <button id="btn-play-again" class="am-btn am-btn-mint" type="button">Play Again</button>
+        <button id="btn-exit-match" class="am-btn am-btn-danger" type="button">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/party-common.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

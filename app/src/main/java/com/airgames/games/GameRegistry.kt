@@ -59,6 +59,15 @@ object GameRegistry {
             com.airgames.games.bounce.GravityFlipGame.INFO,
             com.airgames.games.colorsort.TubeSortGame.INFO,
 
+            // COVID Viral Party Games (AirMesh Browser + Native!)
+            com.airgames.games.partyweb.PartyWebGame.IMPOSTOR_INFO,
+            com.airgames.games.partyweb.PartyWebGame.SKETCH_INFO,
+            com.airgames.games.partyweb.PartyWebGame.TELEPHONE_INFO,
+            com.airgames.games.partyweb.PartyWebGame.SPYGRID_INFO,
+            com.airgames.games.partyweb.PartyWebGame.BOMBWORD_INFO,
+            com.airgames.games.partyweb.PartyWebGame.BLUFF_INFO,
+            com.airgames.games.partyweb.PartyWebGame.MAFIA_INFO,
+
             // Party & Word (Offline Hotspot Multiplayer!)
             com.airgames.games.trivia.QuizClashGame.INFO,
             com.airgames.games.flagquiz.FlagDashGame.INFO,

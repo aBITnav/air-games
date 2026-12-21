@@ -1,0 +1,175 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <title>Broken Phone · AirMesh Party</title>
+  <link rel="stylesheet" href="/party-common.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="am-shell">
+    <main id="bp-stage" class="am-stage bp-stage">
+      <!-- Match HUD -->
+      <section id="bp-hud" class="am-card bp-hud" aria-label="Game Status">
+        <div class="am-row-between bp-hud-top">
+          <div class="am-row bp-hud-badges">
+            <span id="bp-phase-pill" class="am-chip am-chip-purple">Broken Phone</span>
+            <span id="bp-step-pill" class="am-chip am-chip-blue">Step 1/3</span>
+          </div>
+          <div class="am-row bp-hud-right">
+            <span id="bp-score-pill" class="am-chip am-chip-mint">0 pts</span>
+            <span id="bp-timer-text" class="bp-timer-text">--s</span>
+          </div>
+        </div>
+        <div class="am-timer-track" aria-hidden="true">
+          <div id="bp-timer-fill" class="am-timer-fill" style="width: 100%"></div>
+        </div>
+        <div id="bp-banner" class="bp-banner">Connecting to Broken Phone room…</div>
+        <ul id="bp-progress-list" class="bp-progress-list" aria-label="Player progress"></ul>
+      </section>
+
+      <!-- Phase 1: Write Starting Prompt -->
+      <section id="bp-write-view" class="am-card bp-panel hidden" aria-label="Write Prompt">
+        <div class="bp-comic-tag">PANEL 1 · START A STORY</div>
+        <h1 class="bp-heading">Write a wacky prompt!</h1>
+        <p class="bp-sub">Keep it visual and absurd — someone has to draw this next.</p>
+
+        <div class="bp-input-group">
+          <input
+            id="bp-prompt-input"
+            class="am-input bp-input-lg"
+            type="text"
+            maxlength="90"
+            placeholder="e.g., Octopus juggling pineapples"
+            autocomplete="off"
+            spellcheck="true"
+          >
+          <div class="bp-char-row">
+            <span id="bp-prompt-count" class="bp-char-count">0/90</span>
+            <button id="bp-random-prompt-btn" class="am-btn am-btn-ghost am-btn-sm" type="button">🎲 Surprise Me</button>
+          </div>
+        </div>
+
+        <div class="bp-chips-label">Tap an idea to use or remix:</div>
+        <div id="bp-suggestion-chips" class="bp-suggestion-chips"></div>
+
+        <button id="bp-submit-prompt-btn" class="am-btn am-btn-mint bp-submit-btn" type="button">
+          Lock In Prompt ➔
+        </button>
+      </section>
+
+      <!-- Phase 2: Draw the Prompt -->
+      <section id="bp-draw-view" class="am-card bp-panel hidden" aria-label="Draw Prompt">
+        <div class="bp-prompt-callout">
+          <span class="bp-callout-label">DRAW THIS:</span>
+          <div id="bp-draw-prompt-text" class="bp-callout-text">…</div>
+        </div>
+
+        <div class="bp-canvas-wrap">
+          <canvas id="bp-draw-canvas" class="bp-canvas" aria-label="Drawing sketchpad"></canvas>
+        </div>
+
+        <div class="bp-toolbar" aria-label="Drawing tools">
+          <div id="bp-palette" class="bp-palette" role="group" aria-label="Brush colors"></div>
+          <div class="bp-tools-row">
+            <div id="bp-sizes" class="bp-sizes" role="group" aria-label="Brush sizes"></div>
+            <div class="bp-tool-actions">
+              <button id="bp-eraser-btn" class="am-btn am-btn-ghost am-btn-sm" type="button" title="Eraser">Eraser</button>
+              <button id="bp-undo-btn" class="am-btn am-btn-ghost am-btn-sm" type="button" title="Undo stroke">Undo</button>
+              <button id="bp-clear-btn" class="am-btn am-btn-ghost am-btn-sm" type="button" title="Clear canvas">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="bp-submit-draw-btn" class="am-btn am-btn-primary bp-submit-btn" type="button">
+          Pass Sketch On ➔
+        </button>
+      </section>
+
+      <!-- Phase 3: Guess the Drawing -->
+      <section id="bp-guess-view" class="am-card bp-panel hidden" aria-label="Guess Drawing">
+        <div class="bp-comic-tag">WHAT ON EARTH IS THIS?!</div>
+        <div class="bp-canvas-wrap bp-canvas-readonly">
+          <canvas id="bp-guess-canvas" class="bp-canvas" aria-label="Drawing to guess"></canvas>
+          <button id="bp-replay-guess-btn" class="am-btn am-btn-ghost am-btn-sm bp-replay-btn" type="button">↻ Replay</button>
+        </div>
+
+        <div class="bp-input-group">
+          <input
+            id="bp-guess-input"
+            class="am-input bp-input-lg"
+            type="text"
+            maxlength="90"
+            placeholder="Describe what you see…"
+            autocomplete="off"
+            spellcheck="true"
+          >
+          <div class="bp-char-row">
+            <span id="bp-guess-count" class="bp-char-count">0/90</span>
+            <span class="bp-hint-micro">Be bold — hilarious wrong guesses make the best albums!</span>
+          </div>
+        </div>
+
+        <button id="bp-submit-guess-btn" class="am-btn am-btn-warn bp-submit-btn" type="button">
+          Submit Caption ➔
+        </button>
+      </section>
+
+      <!-- Waiting After Submit -->
+      <section id="bp-submitted-view" class="am-card bp-panel bp-submitted-card hidden" aria-label="Waiting for others">
+        <div class="bp-sent-badge">✓ SENT DOWN THE LINE</div>
+        <h2 id="bp-submitted-title" class="bp-heading">Locked in!</h2>
+        <p id="bp-submitted-sub" class="bp-sub">Waiting for the rest of the crew to finish…</p>
+        <div id="bp-submitted-preview" class="bp-submitted-preview hidden"></div>
+        <div class="bp-waiting-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </section>
+
+      <!-- Phase 4 & 5: Comic-Strip Album Reveal & Game Over -->
+      <section id="bp-reveal-view" class="am-card bp-panel hidden" aria-label="Comic Reveal">
+        <div class="am-row-between bp-reveal-head">
+          <div>
+            <div id="bp-book-badge" class="bp-comic-tag">ALBUM 1 OF 4</div>
+            <h2 id="bp-book-owner" class="bp-heading">Story Chain</h2>
+          </div>
+          <span id="bp-reveal-step-pill" class="am-chip am-chip-warn">Panel 1/3</span>
+        </div>
+
+        <div id="bp-comic-strip" class="bp-comic-strip"></div>
+
+        <div id="bp-reveal-controls" class="bp-reveal-controls">
+          <button id="bp-prev-btn" class="am-btn am-btn-ghost" type="button">◀ Prev</button>
+          <button id="bp-next-btn" class="am-btn am-btn-primary" type="button">Next Panel ▶</button>
+        </div>
+
+        <!-- Game Over Leaderboard & Play Again -->
+        <div id="bp-gameover-box" class="bp-gameover-box hidden">
+          <div class="bp-gameover-banner">
+            <span class="bp-trophy" aria-hidden="true">🏆</span>
+            <div>
+              <div class="bp-gameover-title">Album Complete!</div>
+              <div id="bp-winner-sub" class="bp-sub">Everyone survived the telephone line!</div>
+            </div>
+          </div>
+          <ul id="bp-scoreboard" class="bp-scoreboard"></ul>
+          <div class="bp-gameover-actions">
+            <button id="bp-play-again-btn" class="am-btn am-btn-mint" type="button">Play Again</button>
+            <button id="bp-exit-btn" class="am-btn am-btn-danger" type="button">Exit</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/party-common.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

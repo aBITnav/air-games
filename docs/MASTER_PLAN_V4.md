@@ -4,7 +4,7 @@
 
 ## Milestone Status
 - **Milestone 1 (`v4.0.0`, `versionCode = 7`) — SHIPPED & VERIFIED** ([Audit Report](AUDIT_V4_0.md)): AirMesh Core (`:8080` HTTP / `:8081` RFC 6455 WS / `:8082` Peer Chunk Mirror / mDNS / QR), plain-HTTP Web Portal + WebRTC/HTTP P2P swarm, `JuiceKit` + `SurfaceTextures`, `SoundEngine` v2, `GameStats` + Flight Missions, `Engine3D` v3, Living Launcher v4, and 35/35 passing JVM unit & integration tests (signed 418,934-byte APK).
-- **Milestone 2 (`v4.1.0`, `versionCode = 8`) — Planned**: COVID Viral Party Pack (7 browser + native hybrid games).
+- **Milestone 2 (`v4.1.0`, `versionCode = 8`) — SHIPPED & VERIFIED** ([Audit Report](AUDIT_V4_1.md)): COVID Viral Party Pack — all 7 browser + native hybrid multiplayer games (`Impostor Air`, `Sketch Rush`, `Broken Phone`, `Spy Grid`, `Bomb Word`, `Bluff Clash`, `Nightfall Mafia`) running on AirMesh (`PartyRoomEngine` + `PartyWebGame` `WebView` bridge + Content-Addressed Cartridges), bringing total flagships to **83**, verified with 51/51 passing JVM unit & integration tests (signed 588,565-byte APK).
 - **Milestone 3 (`v4.2.0`, `versionCode = 9`) — Planned**: Shooters & Racers Mega-Drop + 2D Classics Retrofit.
 - **Milestone 4 (`v4.3.0`, `versionCode = 10`) — Planned**: True 3D Board Classics + Hex Fall 3D.
 
@@ -19,7 +19,7 @@
    - Spring physics (`SpringValue`), Hitstop freeze-frames (`HitStop` with `onGlFrame(0f)` black-frame safety), quadratic directional screenshake (`CameraRig`), input buffering & coyote time, floating damage/combo text (`FloatingTextPool`), per-`Game3D` procedural OpenGL ES 2D textures (`SurfaceTextures`: asphalt, wood, marble, metal, grass, neon grid), and polyphonic drum+synth `SoundEngine` v2.
    - Per-game `playCount`, `highScore` (per Easy/Normal/Hard/Insane), `currentStreak`, `bestStreak`, `totalPlaySeconds`, `medals`, "Continue Playing" shelf, rotating Flight Missions, and **automatic active-run bridging** (`GameStats.recordPlayStart` / `recordActiveResultIfPending` integrated with `Progression.awardGame(...)` without double-counting).
 3. **Flagship Game Waves:**
-   - **COVID Viral Party (Browser + Native):** Impostor Air (*Among Us*), Sketch Rush (*Skribbl.io*), Broken Phone (*Gartic Phone*), Spy Grid (*Codenames*), Bomb Word (*BombParty*), Bluff Clash (*Jackbox*), Nightfall Mafia (*Werewolf*), Hex Fall 3D (*Fall Guys*).
+   - **COVID Viral Party (Browser + Native — 7 shipped in `v4.1.0` + Hex Fall 3D in `v4.3.0`):** Impostor Air (*Among Us*) ✅, Sketch Rush (*Skribbl.io*) ✅, Broken Phone (*Gartic Phone*) ✅, Spy Grid (*Codenames*) ✅, Bomb Word (*BombParty*) ✅, Bluff Clash (*Jackbox*) ✅, Nightfall Mafia (*Werewolf*) ✅, Hex Fall 3D (*Fall Guys*).
    - **Shooters:** Horde Zero 3D (*Vampire Survivors*), Vault Archer 3D (*Archero*), Brawl Pods 3D (*Brawl Stars*), Ace Canyon 3D (*Star Fox*).
    - **Racers:** Apex Kart 3D (*Mario Kart*), Hill Torque (*Hill Climb Racing*), Drift Edge 3D (*Drift Boss*), Nitro Highway 3D (*Traffic Rider/Asphalt*).
    - **3D Board:** Chess 3D, Ludo 3D v2, Carrom 3D, Snakes & Ladders 3D.

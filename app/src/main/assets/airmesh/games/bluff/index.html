@@ -1,0 +1,175 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Bluff Clash · AirMesh Party</title>
+  <link rel="stylesheet" href="/party-common.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="fx-canvas" class="bluff-fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="am-shell bluff-shell">
+    <main class="am-stage bluff-stage">
+
+      <!-- Top Game HUD -->
+      <section id="bluff-hud" class="am-card bluff-hud hidden" aria-label="Match HUD">
+        <div class="hud-top-row">
+          <div class="hud-pills">
+            <span id="round-pill" class="am-chip am-chip-blue">Round 1/3</span>
+            <span id="mult-pill" class="am-chip am-chip-warn">1× PTS</span>
+            <span id="phase-pill" class="am-chip am-chip-mint">Answering</span>
+          </div>
+          <div id="timer-pill" class="timer-pill" aria-live="off">28s</div>
+        </div>
+        <div class="am-timer-track">
+          <div id="timer-fill" class="am-timer-fill" style="width: 100%"></div>
+        </div>
+        <div id="phase-banner" class="phase-banner">Write your funniest bluff!</div>
+        <div id="scoreboard-strip" class="scoreboard-strip" aria-label="Live Scoreboard"></div>
+      </section>
+
+      <!-- Phase: Waiting (fallback when embedded inside portal frame) -->
+      <section id="view-waiting" class="am-card bluff-view waiting-view" aria-label="Waiting Room">
+        <div class="hero-emblem" aria-hidden="true">🎭</div>
+        <h1 class="waiting-title">Bluff Clash</h1>
+        <p class="waiting-sub">Out-bluff your friends on absurd prompts. Win votes, sweep matchups, and climb the 3× finale!</p>
+        <div class="waiting-meta-row">
+          <span id="waiting-count-chip" class="am-chip am-chip-blue">0 Players</span>
+          <span class="am-chip am-chip-mint">3–10 Players · 3 Rounds</span>
+        </div>
+        <ul id="waiting-players" class="am-player-chips"></ul>
+        <div id="waiting-actions" class="waiting-actions">
+          <button id="waiting-bots-btn" class="am-btn am-btn-ghost hidden" type="button">+ AI Bots</button>
+          <button id="waiting-start-btn" class="am-btn am-btn-mint hidden" type="button">Start Clash</button>
+          <div id="waiting-guest-msg" class="waiting-guest-msg">Waiting for host to launch the show…</div>
+        </div>
+      </section>
+
+      <!-- Phase: Answering -->
+      <section id="view-answering" class="bluff-view answering-view hidden" aria-label="Write Your Bluff">
+        <div class="am-card answer-progress-card">
+          <div class="am-row-between">
+            <span class="section-kicker">STAGE 1 · WRITE YOUR BLUFF</span>
+            <span id="answer-progress-label" class="am-chip am-chip-blue">0 / 0 Locked</span>
+          </div>
+          <div class="progress-track-thin">
+            <div id="answer-progress-fill" class="progress-fill-mint" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="prompts-container" class="prompts-container"></div>
+
+        <div id="answering-wait-banner" class="am-card answering-wait-card hidden">
+          <div class="pulse-dot"></div>
+          <div>
+            <div class="wait-headline">All your bluffs are locked in!</div>
+            <div class="wait-sub">Waiting for the rest of the cabin to finish typing…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phase: Voting & Matchup Result -->
+      <section id="view-voting" class="bluff-view voting-view hidden" aria-label="Head-to-Head Clash">
+        <div class="am-card prompt-stage-card">
+          <div class="am-row-between">
+            <span id="clash-index-pill" class="am-chip am-chip-purple">CLASH 1 OF 2</span>
+            <span id="clash-status-pill" class="am-chip am-chip-mint">VOTE NOW</span>
+          </div>
+          <h2 id="vote-prompt-text" class="vote-prompt-text">Prompt loading…</h2>
+
+          <!-- Hype Meter Bar -->
+          <div class="hype-meter-box" aria-label="Hype Meter">
+            <div class="hype-meter-labels">
+              <span id="hype-left-label" class="hype-side hype-a">A · 0</span>
+              <span id="hype-center-label" class="hype-center">CROWD HYPE</span>
+              <span id="hype-right-label" class="hype-side hype-b">0 · B</span>
+            </div>
+            <div class="hype-bar-track">
+              <div id="hype-fill-a" class="hype-fill-a" style="width: 50%"></div>
+              <div id="hype-fill-b" class="hype-fill-b" style="width: 50%"></div>
+              <div id="hype-spark" class="hype-spark" style="left: 50%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="contender-banner" class="contender-banner hidden">
+          🎤 You are competing in this clash! Sit tight while the crowd votes.
+        </div>
+
+        <div id="arena-grid" class="arena-grid">
+          <article id="card-a" class="bluff-card card-a">
+            <div class="bluff-card-head">
+              <span class="option-tag tag-a">OPTION A</span>
+              <span id="author-a" class="author-pill">Contender A</span>
+            </div>
+            <div id="answer-a" class="bluff-answer-text">—</div>
+            <div class="bluff-card-foot">
+              <div id="tally-a" class="tally-badge hidden">0 Votes</div>
+              <button id="btn-vote-a" class="am-btn vote-btn vote-btn-a" type="button">
+                Vote A
+              </button>
+            </div>
+          </article>
+
+          <div class="vs-divider" aria-hidden="true">
+            <span class="vs-medallion">VS</span>
+          </div>
+
+          <article id="card-b" class="bluff-card card-b">
+            <div class="bluff-card-head">
+              <span class="option-tag tag-b">OPTION B</span>
+              <span id="author-b" class="author-pill">Contender B</span>
+            </div>
+            <div id="answer-b" class="bluff-answer-text">—</div>
+            <div class="bluff-card-foot">
+              <div id="tally-b" class="tally-badge hidden">0 Votes</div>
+              <button id="btn-vote-b" class="am-btn vote-btn vote-btn-b" type="button">
+                Vote B
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Phase: Gameover Podium -->
+      <section id="view-gameover" class="bluff-view gameover-view hidden" aria-label="Final Podium">
+        <div class="am-card podium-hero-card">
+          <div class="podium-crown" aria-hidden="true">🏆</div>
+          <div class="section-kicker">SHOWTIME FINALE</div>
+          <h2 id="winner-headline" class="winner-headline">Bluff Clash Champion!</h2>
+          <div id="my-final-summary" class="my-final-summary"></div>
+
+          <div id="podium-stage" class="podium-stage"></div>
+        </div>
+
+        <div class="am-card standings-card">
+          <div class="am-row-between">
+            <span class="section-kicker">FINAL STANDINGS</span>
+            <span id="standings-count" class="am-chip am-chip-muted">0 Players</span>
+          </div>
+          <ol id="standings-list" class="standings-list"></ol>
+        </div>
+
+        <div class="gameover-actions">
+          <button id="play-again-btn" class="am-btn am-btn-mint" type="button">Play Again</button>
+          <button id="gameover-exit-btn" class="am-btn am-btn-ghost" type="button">Exit</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/party-common.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

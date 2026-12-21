@@ -1,0 +1,135 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <title>Sketch Rush · AirMesh Party</title>
+  <link rel="stylesheet" href="/party-common.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="am-shell">
+    <main class="am-stage sr-stage">
+      <!-- Header HUD: Round, Drawer, Timer & Word/Hint Slots -->
+      <section class="am-card sr-hud" aria-label="Round Status">
+        <div class="sr-hud-top">
+          <div class="sr-hud-badges">
+            <span id="sr-round-pill" class="am-chip am-chip-blue">Round 1/4</span>
+            <span id="sr-drawer-pill" class="am-chip am-chip-muted">Waiting…</span>
+            <span id="sr-score-pill" class="am-chip am-chip-mint">★ 0</span>
+          </div>
+          <div id="sr-timer-pill" class="sr-timer-pill" aria-live="polite">60s</div>
+        </div>
+
+        <div class="am-timer-track" aria-hidden="true">
+          <div id="sr-timer-fill" class="am-timer-fill" style="width: 100%"></div>
+        </div>
+
+        <div id="sr-word-bar" class="sr-word-bar">
+          <span id="sr-word-tag" class="sr-word-tag">WORD</span>
+          <div id="sr-word-slots" class="sr-word-slots" aria-live="polite"></div>
+          <span id="sr-word-len" class="sr-word-len hidden">0</span>
+        </div>
+      </section>
+
+      <!-- Main Workspace: Canvas + Toolbar on Left, Players + Guess Chat on Right (landscape/unfolded) -->
+      <div class="sr-workspace">
+        <!-- Drawing Board Column -->
+        <section class="sr-board-col" aria-label="Drawing Canvas">
+          <!-- Compact Player Score Strip (portrait/cover) -->
+          <ul id="sr-players-strip" class="sr-players-strip" aria-label="Players"></ul>
+
+          <div id="sr-canvas-wrap" class="sr-canvas-wrap">
+            <canvas id="sr-canvas"></canvas>
+            <div id="sr-canvas-badge" class="sr-canvas-badge hidden"></div>
+            <div id="sr-celebrate-banner" class="sr-celebrate-banner hidden" role="status" aria-live="assertive"></div>
+          </div>
+
+          <!-- Drawer Tools (only visible when drawing) -->
+          <div id="sr-toolbar" class="sr-toolbar hidden" aria-label="Drawing Tools">
+            <div id="sr-swatches" class="sr-swatches" role="radiogroup" aria-label="Brush Color"></div>
+            <div class="sr-tool-group">
+              <div id="sr-sizes" class="sr-sizes" role="radiogroup" aria-label="Brush Size">
+                <button class="sr-size-btn" data-size="3" type="button" title="Small brush" aria-label="Small brush">
+                  <span class="sr-size-dot sr-dot-sm"></span>
+                </button>
+                <button class="sr-size-btn active" data-size="6" type="button" title="Medium brush" aria-label="Medium brush">
+                  <span class="sr-size-dot sr-dot-md"></span>
+                </button>
+                <button class="sr-size-btn" data-size="12" type="button" title="Large brush" aria-label="Large brush">
+                  <span class="sr-size-dot sr-dot-lg"></span>
+                </button>
+              </div>
+              <button id="sr-eraser-btn" class="sr-tool-btn" type="button" aria-pressed="false" title="Eraser">
+                Eraser
+              </button>
+              <button id="sr-clear-btn" class="sr-tool-btn sr-clear-btn" type="button" title="Clear Canvas">
+                Clear
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chat & Guess Column -->
+        <section class="am-card sr-chat-col" aria-label="Guess Feed and Chat">
+          <div class="sr-side-players-head">
+            <span class="sr-section-label">Players</span>
+            <span id="sr-guessed-count" class="am-chip am-chip-muted">0 guessed</span>
+          </div>
+          <ul id="sr-players-side" class="sr-players-side"></ul>
+
+          <div id="sr-chat-log" class="am-chat-log sr-chat-log" aria-live="polite"></div>
+
+          <form id="sr-guess-form" class="sr-guess-form">
+            <input
+              id="sr-guess-input"
+              class="am-input sr-guess-input"
+              type="text"
+              maxlength="80"
+              placeholder="Type your guess…"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            >
+            <button id="sr-guess-btn" class="am-btn am-btn-mint sr-guess-btn" type="submit">Guess</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Round End Word Reveal & Scoreboard Overlay -->
+  <div id="sr-round-overlay" class="sr-overlay hidden" role="dialog" aria-modal="true" aria-label="Round Complete">
+    <div class="sr-overlay-card">
+      <span id="sr-round-over-tag" class="am-chip am-chip-warn">Round Complete</span>
+      <div class="sr-reveal-label">The secret word was</div>
+      <div id="sr-reveal-word" class="sr-reveal-word">AIRPLANE</div>
+      <ul id="sr-round-scores" class="sr-score-list"></ul>
+      <div id="sr-round-next" class="sr-overlay-foot">Next round starting soon…</div>
+    </div>
+  </div>
+
+  <!-- Game Over Podium Overlay -->
+  <div id="sr-gameover-overlay" class="sr-overlay hidden" role="dialog" aria-modal="true" aria-label="Match Results">
+    <div class="sr-overlay-card sr-gameover-card">
+      <span class="am-chip am-chip-mint">SKETCH RUSH COMPLETE</span>
+      <h2 id="sr-winner-title" class="sr-winner-title">Winner!</h2>
+      <div id="sr-podium" class="sr-podium"></div>
+      <ul id="sr-final-scores" class="sr-score-list"></ul>
+      <div class="sr-gameover-actions">
+        <button id="sr-play-again-btn" class="am-btn am-btn-mint" type="button">Play Again</button>
+        <button id="sr-exit-btn" class="am-btn am-btn-ghost" type="button">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/party-common.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

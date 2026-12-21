@@ -187,8 +187,11 @@ class ClientSession(private val name: String) : Session() {
     private var sock: Socket? = null
     private var out: BufferedWriter? = null
     @Volatile private var running = true
+    @Volatile private var hostIp: String = "127.0.0.1"
+    val serverHostIp: String get() = hostIp
 
     fun connect(host: String, port: Int, onResult: (Boolean, String?) -> Unit) = thread(isDaemon = true) {
+        hostIp = host
         try {
             val s = Socket()
             s.connect(InetSocketAddress(host, port), 3000)

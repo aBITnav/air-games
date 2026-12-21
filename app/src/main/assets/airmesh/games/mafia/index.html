@@ -1,0 +1,207 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Nightfall Mafia · AirMesh Party</title>
+  <link rel="stylesheet" href="/party-common.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="mafia-shell" class="am-shell mafia-shell theme-night">
+    <canvas id="sky-canvas" class="mafia-sky-canvas" aria-hidden="true"></canvas>
+
+    <main id="mafia-stage" class="am-stage mafia-stage">
+      <!-- Phase & Timer HUD -->
+      <section id="phase-hud" class="am-card mafia-card hud-card" aria-label="Game Status">
+        <div class="am-row-between hud-top">
+          <div class="am-row hud-badges">
+            <span id="phase-pill" class="am-chip phase-chip">🌙 Night 1</span>
+            <span id="alive-pill" class="am-chip am-chip-muted">0/0 Alive</span>
+          </div>
+          <span id="timer-pill" class="am-chip timer-chip">--s</span>
+        </div>
+        <div class="am-timer-track" aria-hidden="true">
+          <div id="timer-fill" class="am-timer-fill" style="width: 100%"></div>
+        </div>
+        <p id="phase-banner" class="phase-banner">Waiting for players to gather in Town Square…</p>
+      </section>
+
+      <!-- Secret Tap-to-Peek Role Dossier -->
+      <section id="role-card" class="am-card mafia-card role-card hidden" aria-label="Secret Role Card">
+        <button id="role-peek-btn" class="role-peek-btn" type="button" aria-expanded="false">
+          <div id="role-hidden-view" class="role-hidden-view">
+            <div class="role-hidden-left">
+              <span class="role-seal" aria-hidden="true">🕶️</span>
+              <div>
+                <div class="role-hidden-title">Secret Role Dossier</div>
+                <div class="role-hidden-sub">Tap to peek · Keep hidden from nearby players</div>
+              </div>
+            </div>
+            <span class="am-chip am-chip-blue">Peek</span>
+          </div>
+
+          <div id="role-revealed-view" class="role-revealed-view hidden">
+            <div class="am-row-between role-rev-head">
+              <div class="am-row">
+                <span id="role-icon" class="role-icon" aria-hidden="true">🎭</span>
+                <div>
+                  <div class="am-row role-name-row">
+                    <span id="role-title" class="role-title">Villager</span>
+                    <span id="role-team-chip" class="am-chip am-chip-mint">Town</span>
+                  </div>
+                  <div id="role-status-text" class="role-status-sub">Alive · Tap to hide</div>
+                </div>
+              </div>
+              <span class="am-chip am-chip-muted">Hide</span>
+            </div>
+            <p id="role-desc" class="role-desc"></p>
+            <div id="fellow-mafia-box" class="role-extra hidden">
+              <span class="role-extra-label">Fellow Mafia:</span>
+              <span id="fellow-mafia-names" class="role-extra-val"></span>
+            </div>
+            <div id="detective-intel-box" class="role-extra role-intel hidden">
+              <span class="role-extra-label">🔎 Latest Intel:</span>
+              <span id="detective-intel-text" class="role-extra-val"></span>
+            </div>
+          </div>
+        </button>
+      </section>
+
+      <!-- Active Phase Action Card -->
+      <section id="action-card" class="am-card mafia-card action-card" aria-label="Phase Actions">
+        <!-- Waiting State -->
+        <div id="waiting-panel" class="phase-panel">
+          <div class="panel-hero">
+            <div class="panel-icon" aria-hidden="true">🕯️</div>
+            <h2 class="panel-title">Nightfall Mafia</h2>
+            <p class="panel-sub">Uncover the hidden Mafia before they outnumber the Town. Gather 4–12 players to begin.</p>
+          </div>
+        </div>
+
+        <!-- Night Phase -->
+        <div id="night-panel" class="phase-panel hidden">
+          <div class="am-row-between">
+            <h2 id="night-title" class="panel-title">Night Watch</h2>
+            <span id="night-role-chip" class="am-chip am-chip-muted">Night</span>
+          </div>
+          <p id="night-prompt" class="panel-sub">The town sleeps under a crescent moon…</p>
+
+          <div id="night-targets" class="target-grid"></div>
+
+          <div id="night-acted-banner" class="status-callout hidden">
+            <span id="night-acted-text">Action locked in. Waiting for dawn…</span>
+          </div>
+
+          <div id="villager-watch" class="villager-watch hidden">
+            <div class="lantern-orb" aria-hidden="true">🏮</div>
+            <div class="villager-watch-text">
+              <strong>Doors Bolted Tight</strong>
+              <span>You are a Villager. Listen for footsteps in the dark and watch everyone closely at sunrise.</span>
+            </div>
+          </div>
+
+          <div id="night-dead-banner" class="status-callout is-dead hidden">
+            <span>👻 You have been eliminated. Watch quietly from the shadows until the match ends.</span>
+          </div>
+        </div>
+
+        <!-- Dawn Phase -->
+        <div id="dawn-panel" class="phase-panel hidden">
+          <div class="panel-hero">
+            <div id="dawn-icon" class="panel-icon" aria-hidden="true">🌅</div>
+            <h2 id="dawn-headline" class="panel-title">First Light Breaks</h2>
+            <p id="dawn-sub" class="panel-sub">The town gathers to see who survived the night…</p>
+          </div>
+          <div id="dawn-intel-callout" class="status-callout is-intel hidden">
+            <span id="dawn-intel-text"></span>
+          </div>
+        </div>
+
+        <!-- Day Discussion & Voting Phase -->
+        <div id="day-panel" class="phase-panel hidden">
+          <div class="am-row-between">
+            <h2 class="panel-title">Town Square Vote</h2>
+            <span id="vote-progress" class="am-chip am-chip-warn">0/0 Voted</span>
+          </div>
+          <p id="day-prompt" class="panel-sub">Discuss leads in Town Square chat, then vote to banish a suspect.</p>
+
+          <div id="day-intel-callout" class="status-callout is-intel hidden">
+            <span id="day-intel-text"></span>
+          </div>
+
+          <div id="vote-targets" class="target-grid"></div>
+
+          <div class="day-skip-row">
+            <button id="skip-vote-btn" class="am-btn am-btn-ghost skip-btn" type="button">Skip Vote (No Exile)</button>
+          </div>
+
+          <div id="voted-banner" class="status-callout is-mint hidden">
+            <span id="voted-banner-text">Vote cast! Waiting for the rest of the Town…</span>
+          </div>
+        </div>
+
+        <!-- Vote Result Phase -->
+        <div id="verdict-panel" class="phase-panel hidden">
+          <div class="panel-hero">
+            <div id="verdict-icon" class="panel-icon" aria-hidden="true">⚖️</div>
+            <h2 id="verdict-headline" class="panel-title">The Town Has Spoken</h2>
+            <p id="verdict-sub" class="panel-sub"></p>
+          </div>
+        </div>
+
+        <!-- Game Over Phase -->
+        <div id="gameover-panel" class="phase-panel hidden">
+          <div class="panel-hero">
+            <div id="gameover-icon" class="panel-icon" aria-hidden="true">🏆</div>
+            <span id="gameover-badge" class="am-chip am-chip-mint">Victory</span>
+            <h2 id="gameover-headline" class="panel-title">Town Wins!</h2>
+            <p id="gameover-sub" class="panel-sub"></p>
+          </div>
+          <ul id="gameover-roster" class="roster-reveal-list"></ul>
+          <button id="play-again-btn" class="am-btn am-btn-mint play-again-btn hidden" type="button">Play Again</button>
+        </div>
+      </section>
+
+      <!-- Townsfolk Roster Status -->
+      <section id="roster-card" class="am-card mafia-card roster-card hidden" aria-label="Townsfolk">
+        <div class="am-row-between">
+          <span class="section-label">Townsfolk</span>
+          <span id="roster-summary" class="muted-note"></span>
+        </div>
+        <ul id="roster-pills" class="roster-pills"></ul>
+      </section>
+
+      <!-- Town Square Live Chat -->
+      <section id="chat-card" class="am-card mafia-card chat-card" aria-label="Town Square Chat">
+        <div class="am-row-between">
+          <span class="section-label">Town Square</span>
+          <span id="chat-status-chip" class="am-chip am-chip-muted">Open</span>
+        </div>
+        <div id="chat-log" class="am-chat-log mafia-chat-log" role="log" aria-live="polite"></div>
+        <div id="quick-chat-row" class="quick-chat-row hidden">
+          <button class="quick-chip" type="button" data-msg="I'm Innocent!">I'm Innocent!</button>
+          <button class="quick-chip" type="button" data-msg="Any Detective leads?">Any leads?</button>
+          <button class="quick-chip" type="button" data-msg="Watch the quiet ones...">Check quiet ones</button>
+          <button class="quick-chip" type="button" data-msg="Let's skip this vote.">Skip vote?</button>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" class="am-input" type="text" maxlength="140" placeholder="Speak in Town Square…" autocomplete="off" spellcheck="false">
+          <button id="chat-send-btn" class="am-btn am-btn-primary chat-send-btn" type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="/party-common.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

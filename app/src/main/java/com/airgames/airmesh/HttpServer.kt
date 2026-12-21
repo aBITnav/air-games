@@ -294,6 +294,14 @@ class HttpServer(
                 serveAsset(out, "airmesh/style.css", "text/css; charset=utf-8", "no-cache", headOnly = method == "HEAD")
                 return
             }
+            "/party-common.js" -> {
+                serveAsset(out, "airmesh/party-common.js", "application/javascript; charset=utf-8", "no-cache", headOnly = method == "HEAD")
+                return
+            }
+            "/party-common.css" -> {
+                serveAsset(out, "airmesh/party-common.css", "text/css; charset=utf-8", "no-cache", headOnly = method == "HEAD")
+                return
+            }
             "/download/AirGames.apk" -> {
                 if (method != "GET" && method != "HEAD") {
                     sendJsonError(out, 405, "Method Not Allowed", "Method not allowed")

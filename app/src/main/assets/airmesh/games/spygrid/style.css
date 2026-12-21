@@ -1,0 +1,866 @@
+/*
+ * Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+ * SPDX-License-Identifier: LicenseRef-EASL-1.0
+ * https://eabhisoft.github.io/eAbhiSoft/license.html
+ */
+
+:root {
+  --spy-red: #FF4D6D;
+  --spy-red-deep: #9E1935;
+  --spy-red-bg: rgba(255, 77, 109, 0.16);
+  --spy-blue: #3B82F6;
+  --spy-blue-deep: #18469D;
+  --spy-blue-bg: rgba(59, 130, 246, 0.16);
+  --spy-neutral: #C9B99A;
+  --spy-neutral-deep: #6C6353;
+  --spy-assassin: #12141F;
+  --spy-assassin-edge: #FF3B5C;
+}
+
+.spy-stage {
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+/* =========================================================================
+   Scoreboard & Active Clue HUD
+   ========================================================================= */
+.spy-hud {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 76px;
+  gap: 8px;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.spy-team-box {
+  background: var(--am-card);
+  border: 1.5px solid var(--am-border);
+  border-radius: 13px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.spy-team-red {
+  background: linear-gradient(180deg, rgba(255, 77, 109, 0.18), rgba(20, 27, 48, 0.96));
+  border-color: rgba(255, 77, 109, 0.35);
+}
+
+.spy-team-blue {
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.18), rgba(20, 27, 48, 0.96));
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.spy-team-red.is-active {
+  border-color: var(--spy-red);
+  box-shadow: 0 0 18px rgba(255, 77, 109, 0.42);
+  transform: translateY(-1px);
+}
+
+.spy-team-blue.is-active {
+  border-color: var(--spy-blue);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.42);
+  transform: translateY(-1px);
+}
+
+.spy-team-tag {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+
+.spy-team-red .spy-team-tag { color: #FF8DA1; }
+.spy-team-blue .spy-team-tag { color: #93C5FD; }
+
+.spy-team-count {
+  font-size: 24px;
+  font-weight: 900;
+  margin: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.spy-team-sub {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--am-muted);
+  letter-spacing: 0.08em;
+}
+
+.spy-center-hud {
+  background: var(--am-card);
+  border: 1px solid var(--am-border);
+  border-radius: 13px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  min-width: 0;
+}
+
+.spy-turn-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.spy-turn-pill {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 200, 0.16);
+  color: var(--am-text);
+  text-transform: uppercase;
+}
+
+.spy-turn-pill.red {
+  background: rgba(255, 77, 109, 0.24);
+  color: #FF94A8;
+  border: 1px solid rgba(255, 77, 109, 0.45);
+}
+
+.spy-turn-pill.blue {
+  background: rgba(59, 130, 246, 0.24);
+  color: #9BC4FF;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+}
+
+.spy-guesses-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 212, 170, 0.16);
+  color: var(--am-mint);
+}
+
+.spy-clue-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #0B1124;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 4px 10px;
+  max-width: 100%;
+}
+
+.spy-clue-word {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #FFFFFF;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spy-clue-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--am-warn);
+  color: #161004;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.spy-banner {
+  font-size: 11.5px;
+  color: var(--am-muted);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* =========================================================================
+   Role Picker & Privacy Controls Bar
+   ========================================================================= */
+.spy-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.spy-role-switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.spy-role-btn {
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--am-border);
+  background: var(--am-card);
+  color: var(--am-muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.spy-role-btn:active { transform: scale(0.96); }
+
+.spy-role-btn.is-active.is-red {
+  background: rgba(255, 77, 109, 0.24);
+  border-color: var(--spy-red);
+  color: #FFFFFF;
+}
+
+.spy-role-btn.is-active.is-blue {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: var(--spy-blue);
+  color: #FFFFFF;
+}
+
+.spy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.spy-dot.red { background: var(--spy-red); }
+.spy-dot.blue { background: var(--spy-blue); }
+
+.spy-utility-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.spy-keycard-btn {
+  background: rgba(255, 182, 72, 0.18);
+  border: 1px solid rgba(255, 182, 72, 0.5);
+  color: #FFD384;
+}
+
+.spy-keycard-btn.is-hidden-mode {
+  background: rgba(148, 163, 200, 0.14);
+  border-color: var(--am-border);
+  color: var(--am-text);
+}
+
+.spy-comms-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--am-blue);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* =========================================================================
+   Drawers (Rosters & Comms)
+   ========================================================================= */
+.spy-drawer {
+  padding: 10px;
+  flex-shrink: 0;
+}
+
+.spy-drawer-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--am-muted);
+}
+
+.spy-roster-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.spy-roster-col {
+  background: #0D1428;
+  border-radius: 10px;
+  padding: 8px;
+  border: 1px solid var(--am-border);
+}
+
+.spy-roster-col.red { border-color: rgba(255, 77, 109, 0.3); }
+.spy-roster-col.blue { border-color: rgba(59, 130, 246, 0.3); }
+
+.spy-roster-head {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-bottom: 5px;
+}
+
+.spy-roster-col.red .spy-roster-head { color: #FF8DA1; }
+.spy-roster-col.blue .spy-roster-head { color: #93C5FD; }
+
+.spy-roster-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.spy-roster-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.spy-roster-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spy-roster-role {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--am-muted);
+  flex-shrink: 0;
+}
+
+.spy-roster-role.spymaster {
+  background: rgba(255, 182, 72, 0.2);
+  color: #FFD384;
+}
+
+.spy-chat-log {
+  max-height: 120px;
+}
+
+.spy-chat-form {
+  display: flex;
+  gap: 6px;
+}
+
+.spy-chat-form .am-input {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* =========================================================================
+   Game Over Card
+   ========================================================================= */
+.spy-gameover-card {
+  background: linear-gradient(135deg, rgba(27, 37, 66, 0.98), rgba(17, 24, 46, 0.98));
+  border: 1.5px solid var(--am-mint);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.spy-gameover-card.winner-red { border-color: var(--spy-red); }
+.spy-gameover-card.winner-blue { border-color: var(--spy-blue); }
+
+.spy-gameover-title {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.spy-gameover-sub {
+  font-size: 12px;
+  color: var(--am-muted);
+}
+
+.spy-gameover-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* =========================================================================
+   Action Dock (Clue Input / Operative Controls / Wait)
+   ========================================================================= */
+.spy-action-dock {
+  flex-shrink: 0;
+}
+
+.spy-clue-form {
+  background: var(--am-card);
+  border: 1px solid rgba(255, 182, 72, 0.4);
+  border-radius: 13px;
+  padding: 7px 9px;
+}
+
+.spy-clue-inputs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.spy-clue-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.spy-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: #0D1428;
+  border: 1px solid var(--am-border);
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.spy-step-btn {
+  width: 32px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--am-text);
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.spy-step-btn:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.spy-step-val {
+  min-width: 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--am-warn);
+}
+
+.spy-send-clue-btn {
+  min-height: 38px;
+  padding: 7px 13px;
+  flex-shrink: 0;
+}
+
+.spy-guess-bar {
+  background: var(--am-card);
+  border: 1px solid rgba(0, 212, 170, 0.4);
+  border-radius: 13px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spy-guess-prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--am-text);
+  min-width: 0;
+}
+
+.spy-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--am-mint);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.7);
+  animation: spy-pulse 1.4s infinite;
+}
+
+@keyframes spy-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.7); }
+  70% { box-shadow: 0 0 0 7px rgba(0, 212, 170, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 212, 170, 0); }
+}
+
+.spy-wait-bar {
+  background: rgba(20, 27, 48, 0.75);
+  border: 1px solid var(--am-border);
+  border-radius: 11px;
+  padding: 7px 10px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--am-muted);
+}
+
+/* =========================================================================
+   5x5 Responsive Codename Grid & 3D Card Flip
+   ========================================================================= */
+.spy-grid-wrap {
+  flex: 1 1 auto;
+  min-height: 265px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.spy-keycard-privacy-shield {
+  background: rgba(148, 163, 200, 0.12);
+  border: 1px dashed rgba(148, 163, 200, 0.35);
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--am-muted);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.spy-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: minmax(48px, 1fr);
+  gap: 7px;
+  max-height: 540px;
+}
+
+.spy-card {
+  position: relative;
+  perspective: 820px;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: default;
+  outline: none;
+  color: inherit;
+  font-family: inherit;
+}
+
+.spy-card.is-guessable {
+  cursor: pointer;
+}
+
+.spy-card.is-guessable:hover .spy-card-front,
+.spy-card.is-guessable:focus-visible .spy-card-front {
+  border-color: var(--am-mint);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 212, 170, 0.22);
+}
+
+.spy-card.is-guessable:active .spy-card-inner {
+  transform: scale(0.96);
+}
+
+.spy-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spy-card.is-revealed .spy-card-inner {
+  transform: rotateY(180deg);
+}
+
+.spy-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 11px;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+/* Front (Unrevealed) Dossier Card */
+.spy-card-front {
+  background: linear-gradient(165deg, #1E2846 0%, #131A30 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+.spy-card-idx {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 8.5px;
+  font-weight: 800;
+  color: rgba(148, 163, 200, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+.spy-card-key-tag {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  display: none;
+}
+
+.spy-card-word {
+  font-size: clamp(9.5px, 2.25vw, 13.5px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: #F4F7FF;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding: 0 2px;
+}
+
+/* Spymaster Secret Keycard Overlay (Front Face) */
+.spy-card.has-key .spy-card-key-tag {
+  display: inline-block;
+}
+
+.spy-card[data-key="red"] .spy-card-front {
+  background: linear-gradient(165deg, rgba(255, 77, 109, 0.36), rgba(92, 16, 36, 0.72));
+  border-color: var(--spy-red);
+  box-shadow: inset 0 0 12px rgba(255, 77, 109, 0.25);
+}
+.spy-card[data-key="red"] .spy-card-key-tag {
+  background: var(--spy-red);
+  color: #FFFFFF;
+}
+
+.spy-card[data-key="blue"] .spy-card-front {
+  background: linear-gradient(165deg, rgba(59, 130, 246, 0.36), rgba(18, 49, 114, 0.72));
+  border-color: var(--spy-blue);
+  box-shadow: inset 0 0 12px rgba(59, 130, 246, 0.25);
+}
+.spy-card[data-key="blue"] .spy-card-key-tag {
+  background: var(--spy-blue);
+  color: #FFFFFF;
+}
+
+.spy-card[data-key="neutral"] .spy-card-front {
+  background: linear-gradient(165deg, rgba(201, 185, 154, 0.26), rgba(71, 64, 52, 0.56));
+  border-color: rgba(201, 185, 154, 0.65);
+}
+.spy-card[data-key="neutral"] .spy-card-key-tag {
+  background: rgba(201, 185, 154, 0.85);
+  color: #19150E;
+}
+
+.spy-card[data-key="assassin"] .spy-card-front {
+  background: linear-gradient(165deg, #270C16 0%, #090A10 100%);
+  border: 2px dashed var(--spy-assassin-edge);
+  box-shadow: inset 0 0 14px rgba(255, 59, 92, 0.38);
+}
+.spy-card[data-key="assassin"] .spy-card-key-tag {
+  background: var(--spy-assassin-edge);
+  color: #FFFFFF;
+}
+
+/* Gameover Post-Match Unrevealed Peek */
+.spy-card.is-gameover-peek[data-endcolor="red"] .spy-card-front {
+  border-color: rgba(255, 77, 109, 0.85);
+  background: linear-gradient(165deg, rgba(255, 77, 109, 0.22), #151B31);
+}
+.spy-card.is-gameover-peek[data-endcolor="blue"] .spy-card-front {
+  border-color: rgba(59, 130, 246, 0.85);
+  background: linear-gradient(165deg, rgba(59, 130, 246, 0.22), #151B31);
+}
+.spy-card.is-gameover-peek[data-endcolor="neutral"] .spy-card-front {
+  border-color: rgba(201, 185, 154, 0.65);
+  background: linear-gradient(165deg, rgba(201, 185, 154, 0.16), #151B31);
+}
+.spy-card.is-gameover-peek[data-endcolor="assassin"] .spy-card-front {
+  border-color: var(--spy-assassin-edge);
+  background: linear-gradient(165deg, rgba(255, 59, 92, 0.24), #0D0F18);
+}
+
+/* Back (Revealed) Agent Card */
+.spy-card-back {
+  transform: rotateY(180deg);
+  gap: 2px;
+  border: 2px solid transparent;
+}
+
+.spy-card-badge {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.spy-card-back .spy-card-word {
+  font-size: clamp(9px, 2vw, 12px);
+  opacity: 0.94;
+}
+
+.spy-card[data-color="red"] .spy-card-back {
+  background: linear-gradient(155deg, #FF4D6D 0%, #A91939 100%);
+  border-color: #FFA3B5;
+  color: #FFFFFF;
+  box-shadow: 0 4px 16px rgba(255, 77, 109, 0.35);
+}
+
+.spy-card[data-color="blue"] .spy-card-back {
+  background: linear-gradient(155deg, #3B82F6 0%, #19449C 100%);
+  border-color: #A5C8FF;
+  color: #FFFFFF;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+}
+
+.spy-card[data-color="neutral"] .spy-card-back {
+  background: linear-gradient(155deg, #8F8470 0%, #574F43 100%);
+  border-color: #D8C9AD;
+  color: #FBF6EC;
+}
+
+.spy-card[data-color="assassin"] .spy-card-back {
+  background: radial-gradient(circle at center, #3A0D19 0%, #0A0B11 75%);
+  border-color: #FF3B5C;
+  color: #FF8AA0;
+  box-shadow: 0 0 22px rgba(255, 59, 92, 0.55);
+}
+
+.spy-card[data-color="assassin"] .spy-card-badge {
+  font-size: 11px;
+  color: #FF4D6D;
+}
+
+/* =========================================================================
+   Assassin Screen-Shake & Hazard Flash
+   ========================================================================= */
+.am-shell.spy-shake {
+  animation: spy-screen-shake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes spy-screen-shake {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  10% { transform: translate3d(-8px, -5px, 0) rotate(-0.8deg); }
+  20% { transform: translate3d(9px, 4px, 0) rotate(0.9deg); }
+  30% { transform: translate3d(-9px, 5px, 0) rotate(-0.7deg); }
+  40% { transform: translate3d(8px, -4px, 0) rotate(0.7deg); }
+  50% { transform: translate3d(-6px, 3px, 0) rotate(-0.5deg); }
+  65% { transform: translate3d(5px, -3px, 0) rotate(0.4deg); }
+  80% { transform: translate3d(-3px, 2px, 0) rotate(-0.2deg); }
+}
+
+.spy-assassin-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(255, 59, 92, 0.45), rgba(160, 12, 42, 0.72));
+  animation: spy-flash-fade 0.65s ease-out forwards;
+}
+
+@keyframes spy-flash-fade {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+/* =========================================================================
+   Compact / Galaxy Fold Cover Display (~320px) & Short Viewports
+   ========================================================================= */
+@media (max-width: 480px) {
+  .spy-stage {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .spy-hud {
+    grid-template-columns: 60px minmax(0, 1fr) 60px;
+    gap: 6px;
+  }
+  .spy-team-count {
+    font-size: 20px;
+  }
+  .spy-grid {
+    gap: 4px;
+  }
+  .spy-card-face {
+    border-radius: 8px;
+    padding: 3px 2px;
+  }
+  .spy-card-idx {
+    display: none;
+  }
+  .spy-role-btn {
+    padding: 3px 7px;
+    font-size: 10.5px;
+    min-height: 27px;
+  }
+}
+
+@media (max-width: 360px) {
+  .spy-hud {
+    grid-template-columns: 52px minmax(0, 1fr) 52px;
+    gap: 4px;
+  }
+  .spy-grid {
+    gap: 3px;
+  }
+  .spy-card-word {
+    font-size: 8.8px;
+    letter-spacing: 0.01em;
+  }
+  .spy-clue-inputs {
+    gap: 4px;
+  }
+  .spy-send-clue-btn {
+    padding: 6px 9px;
+    font-size: 11.5px;
+  }
+}

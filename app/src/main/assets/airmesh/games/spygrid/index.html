@@ -1,0 +1,171 @@
+<!--
+  Copyright (c) 2018-2026 eAbhiSoft — Abhinav Jha (aBITnav) · Licensed under EASL-1.0
+  SPDX-License-Identifier: LicenseRef-EASL-1.0
+  https://eabhisoft.github.io/eAbhiSoft/license.html
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Spy Grid · AirMesh Party</title>
+  <link rel="stylesheet" href="/party-common.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="am-shell" id="spy-shell">
+    <main class="am-stage spy-stage" id="spy-stage">
+
+      <!-- Tactical Scoreboard & Active Clue HUD -->
+      <section class="spy-hud" id="spy-hud" aria-label="Match scoreboard">
+        <div class="spy-team-box spy-team-red" id="spy-red-box">
+          <div class="spy-team-tag">RED</div>
+          <div class="spy-team-count" id="spy-red-remaining">0</div>
+          <div class="spy-team-sub">LEFT</div>
+        </div>
+
+        <div class="spy-center-hud">
+          <div class="spy-turn-row">
+            <span class="spy-turn-pill" id="spy-turn-pill">STANDBY</span>
+            <span class="spy-guesses-pill hidden" id="spy-guesses-pill">0 LEFT</span>
+          </div>
+          <div class="spy-clue-hero hidden" id="spy-clue-hero">
+            <span class="spy-clue-word" id="spy-clue-word">—</span>
+            <span class="spy-clue-num" id="spy-clue-count">0</span>
+          </div>
+          <div class="spy-banner" id="spy-banner">Connecting to Spy Grid…</div>
+        </div>
+
+        <div class="spy-team-box spy-team-blue" id="spy-blue-box">
+          <div class="spy-team-tag">BLUE</div>
+          <div class="spy-team-count" id="spy-blue-remaining">0</div>
+          <div class="spy-team-sub">LEFT</div>
+        </div>
+      </section>
+
+      <!-- Team / Role Picker + Spymaster Privacy Controls -->
+      <section class="spy-controls-bar" id="spy-controls-bar" aria-label="Role and privacy controls">
+        <div class="spy-role-switcher" role="group" aria-label="Pick team and role">
+          <button type="button" class="spy-role-btn is-red" data-team="red" data-role="spymaster" title="Join Red as Spymaster">
+            <span class="spy-dot red"></span>Red Spy
+          </button>
+          <button type="button" class="spy-role-btn is-red" data-team="red" data-role="operative" title="Join Red as Operative">
+            <span class="spy-dot red"></span>Red Op
+          </button>
+          <button type="button" class="spy-role-btn is-blue" data-team="blue" data-role="spymaster" title="Join Blue as Spymaster">
+            <span class="spy-dot blue"></span>Blue Spy
+          </button>
+          <button type="button" class="spy-role-btn is-blue" data-team="blue" data-role="operative" title="Join Blue as Operative">
+            <span class="spy-dot blue"></span>Blue Op
+          </button>
+        </div>
+
+        <div class="spy-utility-btns">
+          <button type="button" class="am-btn am-btn-sm spy-keycard-btn hidden" id="spy-keycard-toggle" aria-pressed="true">
+            <span id="spy-keycard-icon">👁</span>
+            <span id="spy-keycard-label">Hide Key</span>
+          </button>
+          <button type="button" class="am-btn am-btn-ghost am-btn-sm" id="spy-roster-toggle" aria-expanded="false">
+            Agents
+          </button>
+          <button type="button" class="am-btn am-btn-ghost am-btn-sm" id="spy-comms-toggle" aria-expanded="false">
+            Comms <span class="spy-comms-badge hidden" id="spy-comms-badge">0</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Expandable Team Rosters -->
+      <section class="am-card spy-drawer hidden" id="spy-roster-drawer" aria-label="Team rosters">
+        <div class="spy-roster-grid">
+          <div class="spy-roster-col red">
+            <div class="spy-roster-head">RED AGENCY</div>
+            <ul class="spy-roster-list" id="spy-roster-red"></ul>
+          </div>
+          <div class="spy-roster-col blue">
+            <div class="spy-roster-head">BLUE AGENCY</div>
+            <ul class="spy-roster-list" id="spy-roster-blue"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Banner Card -->
+      <section class="spy-gameover-card hidden" id="spy-gameover-card" aria-live="polite">
+        <div class="spy-gameover-left">
+          <div class="spy-gameover-title" id="spy-gameover-title">MISSION COMPLETE</div>
+          <div class="spy-gameover-sub" id="spy-gameover-sub"></div>
+        </div>
+        <div class="spy-gameover-right">
+          <span class="am-chip am-chip-warn" id="spy-gameover-score">0 PTS</span>
+          <button type="button" class="am-btn am-btn-mint am-btn-sm" id="spy-play-again-btn">New Mission</button>
+        </div>
+      </section>
+
+      <!-- Context-Sensitive Action Dock (Spymaster Clue Bar / Operative Controls / Wait) -->
+      <section class="spy-action-dock" id="spy-action-dock">
+        <form class="spy-clue-form hidden" id="spy-clue-form" autocomplete="off">
+          <div class="spy-clue-inputs">
+            <input
+              type="text"
+              id="spy-clue-input"
+              class="am-input spy-clue-input"
+              placeholder="One-word clue…"
+              maxlength="24"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+            <div class="spy-stepper" aria-label="Clue word count">
+              <button type="button" class="spy-step-btn" id="spy-count-minus" aria-label="Decrease count">−</button>
+              <span class="spy-step-val" id="spy-count-val">1</span>
+              <button type="button" class="spy-step-btn" id="spy-count-plus" aria-label="Increase count">+</button>
+            </div>
+            <button type="submit" class="am-btn am-btn-primary spy-send-clue-btn" id="spy-clue-submit">
+              Give Clue
+            </button>
+          </div>
+        </form>
+
+        <div class="spy-guess-bar hidden" id="spy-guess-bar">
+          <div class="spy-guess-prompt">
+            <span class="spy-pulse-dot" id="spy-guess-dot"></span>
+            <span id="spy-guess-text">Tap a codename card to reveal an agent</span>
+          </div>
+          <button type="button" class="am-btn am-btn-warn am-btn-sm spy-end-turn-btn" id="spy-end-turn-btn">
+            End Turn
+          </button>
+        </div>
+
+        <div class="spy-wait-bar" id="spy-wait-bar">
+          <span class="spy-wait-text" id="spy-wait-text">Waiting for match to begin…</span>
+        </div>
+      </section>
+
+      <!-- 5x5 Codename Grid -->
+      <section class="spy-grid-wrap" id="spy-grid-wrap">
+        <div class="spy-keycard-privacy-shield hidden" id="spy-privacy-banner">
+          <span>🔒 SPYMASTER KEYCARD HIDDEN — Tap “Show Key” to peek</span>
+        </div>
+        <div class="spy-grid" id="spy-grid" role="grid" aria-label="5 by 5 Spy Grid board"></div>
+      </section>
+
+      <!-- Expandable Comms / Clue Log Drawer -->
+      <section class="am-card spy-drawer hidden" id="spy-comms-drawer" aria-label="Mission log and chat">
+        <div class="am-row-between">
+          <span class="spy-drawer-title">INTEL LOG &amp; COMMS</span>
+          <button type="button" class="am-btn am-btn-ghost am-btn-sm" id="spy-comms-close">Close</button>
+        </div>
+        <div class="am-chat-log spy-chat-log" id="spy-chat-log"></div>
+        <form class="spy-chat-form" id="spy-chat-form" autocomplete="off">
+          <input type="text" id="spy-chat-input" class="am-input" placeholder="Send team comms…" maxlength="160" />
+          <button type="submit" class="am-btn am-btn-primary am-btn-sm">Send</button>
+        </form>
+      </section>
+
+    </main>
+
+    <div id="spy-assassin-flash" class="spy-assassin-flash hidden" aria-hidden="true"></div>
+  </div>
+
+  <script src="/party-common.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
