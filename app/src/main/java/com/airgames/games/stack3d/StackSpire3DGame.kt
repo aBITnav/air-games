@@ -139,9 +139,15 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
             if (abs(delta) <= tol) {
                 curX = sx[top]; combo++
                 perfectBanner = 0.85f
+                particles.burst(curX, py + 0.3f, curZ, 0xFFFFD166.toInt(), 18, 7f, 0.22f)
+                com.airgames.audio.SoundEngine.perfect(combo)
+                com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+                shake(0.28f)
                 if (combo >= 5 && curW < 4.5f) curW = (curW + 0.18f).coerceAtMost(4.5f)
             } else {
                 combo = 0
+                com.airgames.audio.SoundEngine.click()
+                com.airgames.audio.SoundEngine.haptic(app, heavy = false)
                 val overlap = curW - abs(delta)
                 val cutW = abs(delta)
                 val cutX = curX + (if (delta > 0) overlap * 0.5f else -overlap * 0.5f)
@@ -158,9 +164,15 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
             if (abs(delta) <= tol) {
                 curZ = sz[top]; combo++
                 perfectBanner = 0.85f
+                particles.burst(curX, py + 0.3f, curZ, 0xFFFFD166.toInt(), 18, 7f, 0.22f)
+                com.airgames.audio.SoundEngine.perfect(combo)
+                com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+                shake(0.28f)
                 if (combo >= 5 && curD < 4.5f) curD = (curD + 0.18f).coerceAtMost(4.5f)
             } else {
                 combo = 0
+                com.airgames.audio.SoundEngine.click()
+                com.airgames.audio.SoundEngine.haptic(app, heavy = false)
                 val overlap = curD - abs(delta)
                 val cutD = abs(delta)
                 val cutZ = curZ + (if (delta > 0) overlap * 0.5f else -overlap * 0.5f)
@@ -181,7 +193,8 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
         val put = slabCount - 1
         sx[put] = curX; sz[put] = curZ; sw[put] = curW; sd[put] = curD; scol[put] = newCol
         score++
-        moveSpeed = (6.2f + score * 0.12f).coerceAtMost(13.5f)
+        val dm = com.airgames.core.Progression.speedMult
+        moveSpeed = ((6.2f + score * 0.12f) * dm).coerceAtMost(17f)
         moveAxisX = !moveAxisX
         moveDir = if (score % 2 == 0) 1f else -1f
         if (moveAxisX) { curX = -moveDir * 5.8f; curZ = sz[put] }
@@ -191,6 +204,10 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
     private fun endGame() {
         state = 2
+        shake(0.75f)
+        com.airgames.audio.SoundEngine.lose()
+        com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+        com.airgames.core.Progression.awardGame(score * 8)
         if (score > bestScore) {
             bestScore = score
             prefs.edit().putInt("stack3d_best", bestScore).apply()
@@ -251,7 +268,7 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
         val start = (slabCount - 30).coerceAtLeast(0)
         for (i in start until slabCount) {
             val em = if (i == slabCount - 1 && perfectBanner > 0f) 0.55f else 0f
-            mat.draw(shader, m, sx[i], i * SLAB_H, sz[i], sw[i], SLAB_H, sd[i], tintHex = scol[i], emissive = em)
+            mat.draw(shader, m, sx[i], i * SLAB_H, sz[i], sw[i], SLAB_H, sd[i], tintHex = scol[i], emissive = em, gridMode = 2f)
         }
 
         // Active moving slab

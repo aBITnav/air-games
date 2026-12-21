@@ -103,7 +103,8 @@ class AirCanyon3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
         val dz = (if (state == 1) speed else 14f) * dt
         if (state == 1) {
-            speed = (26f + score * 0.45f).coerceAtMost(54f)
+            speed = ((26f + score * 0.45f) * com.airgames.core.Progression.speedMult).coerceAtMost(64f)
+            targetFov = 62f + ((speed - 25f) * 0.42f).coerceIn(0f, 16f)
             val ox = jx; val oy = jy
             jx += (tx - jx) * (dt * 7f).coerceAtMost(1f)
             jy += (ty - jy) * (dt * 7f).coerceAtMost(1f)
@@ -117,12 +118,20 @@ class AirCanyon3DGame(app: AppView, session: Session) : Game3D(app, session) {
                     if (dist < 2.9f) {
                         ringHit[i] = true
                         score++
+                        particles.burst(ringX[i], ringY[i], 0f, 0xFF2EB872.toInt(), 16, 8f, 0.24f)
+                        com.airgames.audio.SoundEngine.coin(score % 12)
+                        com.airgames.audio.SoundEngine.haptic(app, heavy = false)
+                        shake(0.2f)
                     }
                 }
                 if (ringZ[i] > 10f) {
                     if (!ringHit[i]) {
                         // Missed a ring!
                         state = 2
+                        shake(0.9f)
+                        com.airgames.audio.SoundEngine.lose()
+                        com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+                        com.airgames.core.Progression.awardGame(score * 15)
                         if (score > bestScore) { bestScore = score; prefs.edit().putInt("flight3d_best", bestScore).apply() }
                         app.postInvalidate()
                     }
@@ -147,12 +156,12 @@ class AirCanyon3DGame(app: AppView, session: Session) : Game3D(app, session) {
             if (pilZ[i] > 16f) pilZ[i] -= PILLARS * 11f
         }
 
-        mat.setCamera(jx * 0.55f, jy * 0.55f + 2.2f, 7.2f, jx * 0.35f, jy * 0.35f, -24f)
+        mat.setCamera(jx * 0.55f + shakeOffsetX(), jy * 0.55f + 2.2f + shakeOffsetY(), 7.2f, jx * 0.35f, jy * 0.35f, -24f)
         shader.setCameraPos(jx * 0.55f, jy * 0.55f + 2.2f, 7.2f)
         shader.setLight(0.3f, 0.9f, 0.45f)
 
-        // Ocean / canyon floor deck
-        mat.draw(shader, box, 0f, -8.5f, -70f, 80f, 1f, 200f, tintHex = 0xFF0E224A.toInt())
+        // Glowing synthwave grid ocean / canyon floor deck
+        mat.draw(shader, box, 0f, -8.5f, -70f, 80f, 1f, 200f, tintHex = 0xFF0E224A.toInt(), gridMode = 1f)
 
         // Canyon rock pillars
         for (i in 0 until PILLARS) {

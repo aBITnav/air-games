@@ -78,7 +78,7 @@ class TurboDrift3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
     private fun startGame() {
         score = 0f
-        speed = 30f
+        speed = 30f * com.airgames.core.Progression.speedMult
         carX = 0f
         targetX = 0f
         nearMiss = 0f
@@ -86,6 +86,7 @@ class TurboDrift3DGame(app: AppView, session: Session) : Game3D(app, session) {
         for (i in 0 until TRAFFIC) trActive[i] = false
         for (k in 0 until 5) spawnCar(-38f - k * 24f)
         state = 1
+        com.airgames.audio.SoundEngine.boost()
         app.postInvalidate()
     }
 
@@ -109,7 +110,9 @@ class TurboDrift3DGame(app: AppView, session: Session) : Game3D(app, session) {
         if (nearMiss > 0f) nearMiss -= dt
 
         if (state == 1) {
-            speed = (30f + score * 0.015f).coerceAtMost(62f)
+            val dm = com.airgames.core.Progression.speedMult
+            speed = ((30f + score * 0.018f) * dm).coerceAtMost(72f)
+            targetFov = 62f + ((speed - 28f) * 0.45f).coerceIn(0f, 18f)
             val dz = speed * dt
             score += dz * 0.45f
             roadZ = (roadZ + dz) % 8f
@@ -133,7 +136,13 @@ class TurboDrift3DGame(app: AppView, session: Session) : Game3D(app, session) {
                 val dzAbs = abs(trZ[i])
                 if (dx < 1.25f && dzAbs < 2.35f) {
                     state = 2
+                    shake(1.2f)
+                    particles.burst(carX, 0.8f, 0f, 0xFFFF4D6D.toInt(), 30, 11f, 0.34f)
+                    com.airgames.audio.SoundEngine.explode()
+                    com.airgames.audio.SoundEngine.lose()
+                    com.airgames.audio.SoundEngine.haptic(app, heavy = true)
                     val s = score.toInt()
+                    com.airgames.core.Progression.awardGame(s)
                     if (s > bestScore) {
                         bestScore = s
                         prefs.edit().putInt("racer3d_best", bestScore).apply()
@@ -143,6 +152,9 @@ class TurboDrift3DGame(app: AppView, session: Session) : Game3D(app, session) {
                     trPassed[i] = true
                     score += 25f
                     nearMiss = 0.7f
+                    particles.burst(carX, 0.6f, 0.8f, 0xFFFFD166.toInt(), 10, 6f, 0.18f)
+                    com.airgames.audio.SoundEngine.coin(5)
+                    com.airgames.audio.SoundEngine.haptic(app, heavy = false)
                 }
             }
         } else {
@@ -150,13 +162,13 @@ class TurboDrift3DGame(app: AppView, session: Session) : Game3D(app, session) {
             tilt = sin(System.currentTimeMillis() * 0.001f) * 3f
         }
 
-        val camX = carX * 0.55f
-        mat.setCamera(camX, 4.3f, 8.2f, carX * 0.4f, 0.8f, -20f)
+        val camX = carX * 0.55f + shakeOffsetX()
+        mat.setCamera(camX, 4.3f + shakeOffsetY(), 8.2f, carX * 0.4f, 0.8f, -20f)
         shader.setCameraPos(camX, 4.3f, 8.2f)
         shader.setLight(-0.35f, 0.9f, 0.45f)
 
-        // Asphalt highway
-        mat.draw(shader, box, 0f, -0.5f, -55f, LANES * LANE_W + 2.4f, 1f, 150f, tintHex = 0xFF191D32.toInt())
+        // Glowing synthwave grid asphalt highway
+        mat.draw(shader, box, 0f, -0.5f, -55f, LANES * LANE_W + 2.4f, 1f, 150f, tintHex = 0xFF191D32.toInt(), gridMode = 1f)
         // Guardrails
         val railX = LANES * LANE_W * 0.5f + 0.8f
         mat.draw(shader, box, -railX, 0.45f, -55f, 0.4f, 0.75f, 150f, tintHex = 0xFFFF2A5F.toInt(), emissive = 0.6f)

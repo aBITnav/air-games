@@ -59,6 +59,7 @@ class DoubleUp3DGame(app: AppView, session: Session) : Game3D(app, session) {
     override val skyG = 0.05f
     override val skyB = 0.17f
     override val fogDensity = 0.012f
+    override val musicMood = com.airgames.audio.SoundEngine.Mood.CHILL
 
     private var cubeMesh: Mesh3D? = null
     private var sphereMesh: Mesh3D? = null
@@ -191,6 +192,10 @@ class DoubleUp3DGame(app: AppView, session: Session) : Game3D(app, session) {
                             scalePop[c][r] = 1.48f
                             combo++
                             score += (1 shl t) * combo
+                            com.airgames.audio.SoundEngine.merge(combo)
+                            com.airgames.audio.SoundEngine.haptic(app, heavy = combo >= 2)
+                            shake(0.18f * combo.coerceAtMost(4))
+                            particles.burst(colToX(c), rowToY(r), 0f, TIER_COLORS[t.coerceIn(0, 10)], 14, 8f, 0.25f)
                             if (t + 1 > maxTier) maxTier = t + 1
                             spawnBurst(colToX(c), rowToY(r), TIER_COLORS[t.coerceIn(0, 10)])
                             changed = true
@@ -204,6 +209,8 @@ class DoubleUp3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
     private fun endGame() {
         state = 2
+        com.airgames.core.Progression.awardGame(score, bonusCoins = maxTier * 4)
+        com.airgames.audio.SoundEngine.lose()
         if (score > bestScore) { bestScore = score; prefs.edit().putInt("doubleup3d_best", bestScore).apply() }
         app.postInvalidate()
     }
@@ -269,7 +276,7 @@ class DoubleUp3DGame(app: AppView, session: Session) : Game3D(app, session) {
                 val tier = grid[c][r]
                 if (tier == 0) continue
                 val s = scalePop[c][r]
-                mat.draw(shader, cube, colToX(c), rowToY(r), 0f, s, s, s, tintHex = TIER_COLORS[(tier - 1).coerceIn(0, 10)], emissive = if (tier >= 7) 0.45f else 0.1f)
+                mat.draw(shader, cube, colToX(c), rowToY(r), 0f, s, s, s, tintHex = TIER_COLORS[(tier - 1).coerceIn(0, 10)], emissive = if (tier >= 7) 0.45f else 0.1f, gridMode = 2f)
             }
         }
 

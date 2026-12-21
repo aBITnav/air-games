@@ -45,7 +45,7 @@ class ActionPackGame(app: AppView, session: Session, private val spec: PackSpec)
     private var playerX = 0f
     private var score = 0
     private var lives = (4 - spec.difficulty / 2).coerceIn(1, 3)
-    private var speed = 260f * spec.speedMult
+    private var speed = 260f * spec.speedMult * com.airgames.core.Progression.speedMult
     private var spawnTimer = 0f
     private var state = 1 // 1=play, 2=gameover
     private var hitFlash = 0f
@@ -63,7 +63,7 @@ class ActionPackGame(app: AppView, session: Session, private val spec: PackSpec)
     private fun restart() {
         score = 0
         lives = (4 - spec.difficulty / 2).coerceIn(1, 3)
-        speed = 260f * spec.speedMult
+        speed = 260f * spec.speedMult * com.airgames.core.Progression.speedMult
         playerLane = lanes / 2
         for (i in 0 until obsCount) obsActive[i] = false
         state = 1
@@ -86,7 +86,7 @@ class ActionPackGame(app: AppView, session: Session, private val spec: PackSpec)
     override fun update(dt: Float) {
         if (state != 1 || width == 0) return
         if (hitFlash > 0f) hitFlash -= dt
-        speed += dt * (8f + spec.difficulty * 3f)
+        speed += dt * (8f + spec.difficulty * 3f) * com.airgames.core.Progression.speedMult
         val desiredX = laneCenter(playerLane)
         playerX += (desiredX - playerX) * (dt * 16f).coerceAtMost(1f)
 
@@ -115,13 +115,18 @@ class ActionPackGame(app: AppView, session: Session, private val spec: PackSpec)
                 obsActive[i] = false
                 if (obsIsCoin[i]) {
                     score += 5
+                    com.airgames.audio.SoundEngine.coin(score / 10)
                 } else {
                     lives--
                     hitFlash = 0.25f
+                    com.airgames.audio.SoundEngine.hit()
+                    com.airgames.audio.SoundEngine.haptic(app, heavy = true)
                     if (lives <= 0) {
                         state = 2
                         stopLoop()
                         if (score > best) { best = score; prefs.edit().putInt("pk_${spec.id}", best).apply() }
+                        com.airgames.core.Progression.awardGame(score)
+                        com.airgames.audio.SoundEngine.lose()
                     }
                 }
             }

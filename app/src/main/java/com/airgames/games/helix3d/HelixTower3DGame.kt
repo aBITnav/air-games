@@ -106,6 +106,8 @@ class HelixTower3DGame(app: AppView, session: Session) : Game3D(app, session) {
         }
     }
 
+    private fun safeColFor(r: Int): Int = Color.HSVToColor(floatArrayOf(ringHue[r], 0.65f, 0.95f))
+
     private fun startGame() {
         buildRings()
         state = 1
@@ -138,8 +140,10 @@ class HelixTower3DGame(app: AppView, session: Session) : Game3D(app, session) {
                             ringBroken[r] = true
                             score += 1 + streak
                             streak++
+                            particles.burst(0f, ringY[r], 2.2f, safeColFor(r), 10, 7f, 0.2f)
+                            com.airgames.audio.SoundEngine.coin(streak)
+                            com.airgames.audio.SoundEngine.haptic(app, heavy = false)
                             if (r == RING_COUNT - 1) {
-                                // Endless! Wrap bonus or extend
                                 val curScore = score
                                 buildRings()
                                 score = curScore
@@ -147,14 +151,23 @@ class HelixTower3DGame(app: AppView, session: Session) : Game3D(app, session) {
                         }
                         2 -> {
                             if (streak >= 3) {
-                                // SMASH through!
                                 ringBroken[r] = true
                                 score += 5
                                 streak = 0
                                 ballVy = 11.5f
                                 ballY = top
+                                shake(0.65f)
+                                particles.burst(0f, ringY[r], 2.2f, 0xFFFFD166.toInt(), 20, 10f, 0.28f)
+                                com.airgames.audio.SoundEngine.explode()
+                                com.airgames.audio.SoundEngine.haptic(app, heavy = true)
                             } else {
                                 state = 2
+                                shake(0.95f)
+                                particles.burst(0f, ballY, 2.35f, 0xFFFF2A5F.toInt(), 26, 9f, 0.28f)
+                                com.airgames.audio.SoundEngine.explode()
+                                com.airgames.audio.SoundEngine.lose()
+                                com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+                                com.airgames.core.Progression.awardGame(score)
                                 if (score > bestScore) {
                                     bestScore = score
                                     prefs.edit().putInt("helix3d_best", bestScore).apply()
@@ -169,10 +182,15 @@ class HelixTower3DGame(app: AppView, session: Session) : Game3D(app, session) {
                                 streak = 0
                                 ballVy = 11.2f
                                 ballY = top
+                                shake(0.55f)
+                                particles.burst(0f, ringY[r], 2.2f, 0xFFFFD166.toInt(), 18, 9f, 0.24f)
+                                com.airgames.audio.SoundEngine.explode()
+                                com.airgames.audio.SoundEngine.haptic(app, heavy = true)
                             } else {
                                 streak = 0
                                 ballY = top
                                 ballVy = 11.8f
+                                com.airgames.audio.SoundEngine.jump()
                             }
                         }
                     }
@@ -182,7 +200,7 @@ class HelixTower3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
         val targetCamY = ballY + 4.4f
         camY += (targetCamY - camY) * (dt * 6f).coerceAtMost(1f)
-        mat.setCamera(0f, camY, 10.6f, 0f, ballY - 1.4f, 0f)
+        mat.setCamera(shakeOffsetX(), camY + shakeOffsetY(), 10.6f, 0f, ballY - 1.4f, 0f)
         shader.setCameraPos(0f, camY, 10.6f)
         shader.setLight(0.45f, 0.85f, 0.65f)
 

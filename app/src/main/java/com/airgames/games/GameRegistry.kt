@@ -8,8 +8,10 @@ object GameRegistry {
     val games: List<GameInfo> by lazy {
         listOf(
             // GAMES-BEGIN
-            // True OpenGL ES 3D Showcase (6 flagship games)
+            // True OpenGL ES 3D Showcase (8 flagship games!)
             com.airgames.games.runner3d.SkyDash3DGame.INFO,
+            com.airgames.games.arena3d.NeonArena3DGame.INFO,
+            com.airgames.games.ludo3d.Ludo3DGame.INFO,
             com.airgames.games.doubleup3d.DoubleUp3DGame.INFO,
             com.airgames.games.racer3d.TurboDrift3DGame.INFO,
             com.airgames.games.helix3d.HelixTower3DGame.INFO,

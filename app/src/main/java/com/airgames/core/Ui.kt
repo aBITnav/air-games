@@ -123,7 +123,12 @@ class ButtonSet {
                 var target: Button? = null
                 for (b in items) { if (b.pressed && b.rect.contains(x, y)) target = b; b.pressed = false }
                 v.invalidate()
-                if (target != null) { target.onClick(); return true }
+                if (target != null) {
+                    com.airgames.audio.SoundEngine.tap()
+                    com.airgames.audio.SoundEngine.haptic(v, heavy = false)
+                    target.onClick()
+                    return true
+                }
             }
             MotionEvent.ACTION_CANCEL -> { for (b in items) b.pressed = false; v.invalidate() }
         }

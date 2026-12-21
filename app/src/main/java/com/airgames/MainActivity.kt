@@ -9,9 +9,12 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import com.airgames.audio.SoundEngine
 import com.airgames.core.AppView
+import com.airgames.core.Progression
 import com.airgames.core.Ui
 import com.airgames.engine3d.Game3D
+import com.airgames.games.Game
 import com.airgames.screens.HomeScreen
 
 class MainActivity : Activity() {
@@ -27,6 +30,9 @@ class MainActivity : Activity() {
         window.navigationBarColor = Ui.BG
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        Progression.init(this)
+        SoundEngine.init(this)
+
         root = FrameLayout(this)
         root.setBackgroundColor(Ui.BG)
         appView = AppView(this)
@@ -38,7 +44,7 @@ class MainActivity : Activity() {
         appView.push(HomeScreen(appView))
     }
 
-    /** Mounts/unmounts a hardware-accelerated OpenGL ES view behind the transparent AppView HUD. */
+    /** Mounts/unmounts a hardware-accelerated OpenGL ES view behind the transparent AppView HUD and sets music mood. */
     fun syncGlSurface(top: Any?) {
         val g3d = top as? Game3D
         val current = activeGlView
@@ -49,8 +55,13 @@ class MainActivity : Activity() {
                 activeGlView = null
             }
             appView.setBackgroundColor(Ui.BG)
+            when (top) {
+                is Game -> SoundEngine.setMood(SoundEngine.Mood.CHILL)
+                else -> SoundEngine.setMood(SoundEngine.Mood.MENU)
+            }
             return
         }
+        SoundEngine.setMood(g3d.musicMood)
         val existing = g3d.glView
         if (existing != null && existing === current) return
         if (current != null) {
@@ -69,12 +80,14 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         activeGlView?.onPause()
+        SoundEngine.pause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
         activeGlView?.onResume()
+        SoundEngine.resume()
     }
 
     @Deprecated("Deprecated in Java")
@@ -85,7 +98,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Permission needed by LocalOnlyHotspot. */
     fun requestWifiPermission(cb: (Boolean) -> Unit) {
         val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES
         else Manifest.permission.ACCESS_FINE_LOCATION
@@ -102,6 +114,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         activeGlView?.onPause()
+        SoundEngine.stop()
         appView.destroyAll()
         super.onDestroy()
     }

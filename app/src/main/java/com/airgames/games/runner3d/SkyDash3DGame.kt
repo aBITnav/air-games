@@ -118,7 +118,7 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
     private fun startGame() {
         distance = 0f
         coins = 0
-        speed = 23f
+        speed = 23f * com.airgames.core.Progression.speedMult
         shieldTimer = 0f
         targetLane = 0
         playerX = 0f
@@ -131,6 +131,7 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
         for (i in 0 until COIN_COUNT) coinActive[i] = false
         for (k in 0 until 6) spawnWave()
         state = 1
+        com.airgames.audio.SoundEngine.boost()
         app.postInvalidate()
     }
 
@@ -194,7 +195,9 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
         coinSpin += dt * 190f
         if (state == 1) {
-            speed = (23f + distance * 0.045f).coerceAtMost(48f)
+            val dm = com.airgames.core.Progression.speedMult
+            speed = ((23f + distance * 0.048f) * dm).coerceAtMost(58f)
+            targetFov = 62f + ((speed - 22f) * 0.42f).coerceIn(0f, 16f)
             val dz = speed * dt
             distance += dz
             worldZ = (worldZ + dz) % 6f
@@ -247,6 +250,9 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
                 if (abs(coinZ[i]) < 1.1f && abs(playerX - coinX[i]) < 1.15f && abs(playerY + 0.9f - coinY[i]) < 1.4f) {
                     coinActive[i] = false
                     coins++
+                    particles.burst(coinX[i], coinY[i], 0f, 0xFFFFD166.toInt(), 8, 5f, 0.18f)
+                    com.airgames.audio.SoundEngine.coin(coins % 12)
+                    com.airgames.audio.SoundEngine.haptic(app, heavy = false)
                 }
             }
         } else if (state == 0) {
@@ -263,15 +269,15 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
         }
 
         // Camera
-        val camX = playerX * 0.45f
-        val camY = 4.6f + playerY * 0.25f
+        val camX = playerX * 0.45f + shakeOffsetX()
+        val camY = 4.6f + playerY * 0.25f + shakeOffsetY()
         val camZ = 8.4f
         mat.setCamera(camX, camY, camZ, playerX * 0.5f, 1.5f + playerY * 0.2f, -18f)
         shader.setCameraPos(camX, camY, camZ)
         shader.setLight(-0.45f, 0.85f, 0.42f)
 
-        // Glowing ground deck
-        mat.draw(shader, box, 0f, -0.55f, -52f, 12.2f, 1f, 140f, tintHex = 0xFF171D3C.toInt())
+        // Glowing synthwave grid ground deck
+        mat.draw(shader, box, 0f, -0.55f, -52f, 12.2f, 1f, 140f, tintHex = 0xFF171D3C.toInt(), gridMode = 1f)
         // 3 Neon rail dividers
         for (lane in -1..1) {
             val lx = lane * LANE_W
@@ -338,7 +344,13 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
     private fun endGame() {
         state = 2
+        shake(1.1f)
+        particles.burst(playerX, playerY + 1f, 0f, 0xFFFF5C8A.toInt(), 28, 10f, 0.3f)
+        com.airgames.audio.SoundEngine.explode()
+        com.airgames.audio.SoundEngine.lose()
+        com.airgames.audio.SoundEngine.haptic(app, heavy = true)
         val score = distance.toInt() + coins * 15
+        com.airgames.core.Progression.awardGame(score, bonusCoins = coins)
         if (score > bestScore) {
             bestScore = score
             prefs.edit().putInt("runner3d_best", bestScore).apply()
@@ -396,10 +408,16 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
                         swiped = true
                         if (abs(dx) > abs(dy)) {
                             targetLane = (targetLane + if (dx > 0) 1 else -1).coerceIn(-1, 1)
+                            com.airgames.audio.SoundEngine.flip()
                         } else if (dy < 0) {
-                            if (playerY <= 0.15f) { playerVy = 16.5f; slideTimer = 0f }
+                            if (playerY <= 0.15f) {
+                                playerVy = 16.5f; slideTimer = 0f
+                                com.airgames.audio.SoundEngine.jump()
+                                com.airgames.audio.SoundEngine.haptic(app, heavy = false)
+                            }
                         } else {
                             slideTimer = 0.65f
+                            com.airgames.audio.SoundEngine.flip()
                             if (playerY > 0.1f) playerVy = -26f
                         }
                     }

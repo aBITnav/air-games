@@ -7,97 +7,217 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.view.MotionEvent
+import com.airgames.audio.SoundEngine
 import com.airgames.core.AppView
 import com.airgames.core.Button
 import com.airgames.core.ButtonSet
+import com.airgames.core.Progression
 import com.airgames.core.Screen
 import com.airgames.core.Ui
 import com.airgames.games.GameInfo
 import com.airgames.games.GameRegistry
 import com.airgames.games.packs.PackCatalog
+import kotlin.math.*
 import kotlin.random.Random
 
+/** Living, animated Home Screen with drifting nebula, flying jet ribbon, XP bar & Music toggle! */
 class HomeScreen(app: AppView) : Screen(app) {
     private val buttons = ButtonSet()
-    private val showcase3d = buttons.add(Button("3D Showcase", 0xFFFF7A00.toInt(), "6 OpenGL 3D flagships + 1,000 3D variants") {
+    private val soundBtn = buttons.add(Button(if (SoundEngine.musicEnabled) "♫" else "✕", Ui.CARD2) {
+        val on = SoundEngine.toggleMusic()
+        updateSoundBtn(on)
+    })
+    private val diffBtn = buttons.add(Button(Progression.diffName, Progression.diffColor) {
+        Progression.cycleDifficulty()
+        syncDiffBtn()
+        SoundEngine.perfect(Progression.difficulty + 1)
+    })
+    private val showcase3d = buttons.add(Button("3D ARCADE", 0xFFFF6B35.toInt(), "8 True OpenGL 3D Games · Shake, Music & FX") {
         app.push(GameListScreen(app, GameListScreen.Mode.SINGLE, initialCategory = "3D"))
     })
-    private val single = buttons.add(Button("Single Player", Ui.ACCENT, "74 flagship games + 8,000 pack games") {
+    private val single = buttons.add(Button("SINGLE PLAYER", Ui.ACCENT, "76 Flagships + 8,000 Pack Games") {
         app.push(GameListScreen(app, GameListScreen.Mode.SINGLE))
     })
-    private val boardBtn = buttons.add(Button("Popular Board Games", 0xFF2B9348.toInt(), "Chess, Carrom, Monopoly, UNO, Backgammon & more") {
+    private val boardBtn = buttons.add(Button("BOARD GAMES", 0xFF2B9348.toInt(), "3D Ludo, Chess, Carrom, Monopoly, UNO") {
         app.push(GameListScreen(app, GameListScreen.Mode.SINGLE, initialCategory = "Board"))
     })
-    private val multi = buttons.add(Button("Multiplayer", Ui.ACCENT2, "34 hotspot games · no internet needed") {
+    private val multi = buttons.add(Button("MULTIPLAYER", Ui.ACCENT2, "35 Hotspot Games · Zero Internet Needed") {
         app.push(MultiplayerScreen(app))
     })
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
-    private val starX = FloatArray(48)
-    private val starY = FloatArray(48)
-    private val starR = FloatArray(48)
     private val tmpRect = RectF()
+    private val starX = FloatArray(60)
+    private val starY = FloatArray(60)
+    private val starS = FloatArray(60)
+    private val trailX = FloatArray(16)
+    private val trailY = FloatArray(16)
+    private var trailPtr = 0
+    private var animTime = 0f
+    private var lastFrameNs = 0L
     private var lastBgH = 0
+    private var active = true
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (!active || app.top !== this@HomeScreen) return
+            val now = System.nanoTime()
+            val dt = if (lastFrameNs == 0L) 0.016f else ((now - lastFrameNs) / 1_000_000_000f).coerceAtMost(0.05f)
+            lastFrameNs = now
+            animTime += dt
+            for (i in starX.indices) {
+                starY[i] += starS[i] * 0.03f * dt
+                if (starY[i] > 1.02f) { starY[i] = -0.02f; starX[i] = Random.nextFloat() }
+            }
+            val jx = width * 0.5f + sin(animTime * 0.9f) * (width * 0.30f)
+            val jy = height * 0.16f + sin(animTime * 1.8f) * Ui.dp(18f)
+            trailX[trailPtr % trailX.size] = jx
+            trailY[trailPtr % trailY.size] = jy
+            trailPtr++
+            invalidate()
+            app.postOnAnimation(this)
+        }
+    }
 
     init {
         val rng = Random(42)
         for (i in starX.indices) {
             starX[i] = rng.nextFloat()
             starY[i] = rng.nextFloat()
-            starR[i] = 1f + rng.nextFloat() * 2.2f
+            starS[i] = 0.8f + rng.nextFloat() * 2.8f
         }
+        app.postOnAnimation(ticker)
+    }
+
+    private fun updateSoundBtn(on: Boolean) {
+        soundBtn.label = if (on) "♫" else "✕"
+        soundBtn.color = if (on) Ui.GOOD else Ui.CARD
+    }
+
+    private fun syncDiffBtn() {
+        diffBtn.label = Progression.diffName
+        diffBtn.color = Progression.diffColor
     }
 
     override fun layout(w: Int, h: Int) {
         if (w == 0 || h == 0) return
-        val pad = Ui.dp(24f)
+        active = true
+        updateSoundBtn(SoundEngine.musicEnabled)
+        syncDiffBtn()
+        soundBtn.rect.set(w - Ui.dp(58f), Ui.dp(14f), w - Ui.dp(14f), Ui.dp(58f))
+        soundBtn.textSize = Ui.dp(22f)
+        diffBtn.rect.set(w - Ui.dp(146f), Ui.dp(14f), w - Ui.dp(66f), Ui.dp(58f))
+        diffBtn.textSize = Ui.dp(12f)
+
+        val pad = Ui.dp(22f)
         val bw = minOf(w - pad * 2, Ui.dp(460f))
-        val bh = Ui.dp(72f)
-        val gap = Ui.dp(12f)
+        val bh = Ui.dp(74f)
+        val gap = Ui.dp(13f)
         val cx = w / 2f
-        val top = h * 0.38f
+        val top = h * 0.39f
         showcase3d.rect.set(cx - bw / 2, top, cx + bw / 2, top + bh)
         single.rect.set(cx - bw / 2, top + (bh + gap), cx + bw / 2, top + (bh + gap) + bh)
         boardBtn.rect.set(cx - bw / 2, top + (bh + gap) * 2, cx + bw / 2, top + (bh + gap) * 2 + bh)
         multi.rect.set(cx - bw / 2, top + (bh + gap) * 3, cx + bw / 2, top + (bh + gap) * 3 + bh)
+
         if (h != lastBgH) {
             lastBgH = h
             bgPaint.shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
-                intArrayOf(0xFF0A0D1E.toInt(), 0xFF141B3E.toInt(), 0xFF0B0E21.toInt()),
+                intArrayOf(0xFF070A1A.toInt(), 0xFF141842.toInt(), 0xFF0D0A28.toInt()),
                 floatArrayOf(0f, 0.5f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
+        lastFrameNs = 0L
+        app.removeCallbacks(ticker)
+        app.postOnAnimation(ticker)
     }
 
     override fun draw(c: Canvas) {
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
-        Ui.fill.color = 0x55FFFFFF
+
+        // Drifting parallax starfield
         for (i in starX.indices) {
-            c.drawCircle(starX[i] * width, starY[i] * height, Ui.dp(starR[i] * 0.65f), Ui.fill)
+            val alpha = (90 + (sin(animTime * 2f + i) * 70)).toInt().coerceIn(40, 220)
+            Ui.fill.color = (alpha shl 24) or 0xFFFFFF
+            c.drawCircle(starX[i] * width, starY[i] * height, Ui.dp(starS[i] * 0.65f), Ui.fill)
         }
 
+        // Animated breathing nebula orbs
         val cx = width / 2f
-        val logoY = height * 0.16f
-        Ui.fill.color = 0x1A4F8CFF
-        c.drawCircle(cx, logoY, Ui.dp(76f), Ui.fill)
-        Ui.fill.color = 0x18FF5C8A
-        c.drawCircle(cx + Ui.dp(16f), logoY + Ui.dp(10f), Ui.dp(50f), Ui.fill)
+        val pulse = 1f + sin(animTime * 1.6f) * 0.08f
+        glowPaint.color = 0x224F8CFF
+        c.drawCircle(cx - Ui.dp(80f), height * 0.17f, Ui.dp(96f) * pulse, glowPaint)
+        glowPaint.color = 0x22FF5C8A
+        c.drawCircle(cx + Ui.dp(90f), height * 0.21f, Ui.dp(86f) * (2f - pulse), glowPaint)
+        glowPaint.color = 0x16FF9F1C
+        c.drawCircle(cx, height * 0.45f, Ui.dp(150f) * pulse, glowPaint)
 
-        drawPlane(c, cx, logoY, Ui.dp(40f))
-        Ui.textCenter(c, "AIR GAMES", cx, height * 0.27f, Ui.dp(38f))
-        Ui.textCenter(c, "3D · BOARD · 8,000+ PACK GAMES · OFFLINE", cx, height * 0.27f + Ui.dp(30f), Ui.dp(11f), 0xFFB8C4F0.toInt(), bold = true)
+        // Top-left Pilot Level XP Bar + Coin counter
+        tmpRect.set(Ui.dp(14f), Ui.dp(14f), maxOf(Ui.dp(170f), width - Ui.dp(156f)), Ui.dp(58f))
+        Ui.roundRect(c, tmpRect, Ui.dp(14f), 0xBB161B3B.toInt())
+        Ui.textLeft(c, "LV.${Progression.level} ${Progression.rankTitle}", tmpRect.left + Ui.dp(12f), tmpRect.top + Ui.dp(16f), Ui.dp(12f), 0xFFFFD166.toInt(), true)
+        Ui.textLeft(c, "🪙 ${Progression.coins}", tmpRect.right - Ui.dp(62f), tmpRect.top + Ui.dp(16f), Ui.dp(12f), Ui.TEXT, true)
+        // XP progress fill
+        val barL = tmpRect.left + Ui.dp(12f)
+        val barR = tmpRect.right - Ui.dp(12f)
+        val barY = tmpRect.bottom - Ui.dp(12f)
+        Ui.fill.color = 0xFF28305E.toInt()
+        c.drawRoundRect(barL, barY - Ui.dp(4f), barR, barY + Ui.dp(2f), Ui.dp(3f), Ui.dp(3f), Ui.fill)
+        Ui.fill.color = 0xFF00F5D4.toInt()
+        val fillR = barL + (barR - barL) * Progression.levelProgress.coerceIn(0.05f, 1f)
+        c.drawRoundRect(barL, barY - Ui.dp(4f), fillR, barY + Ui.dp(2f), Ui.dp(3f), Ui.dp(3f), Ui.fill)
 
-        for (b in buttons.items) {
-            b.draw(c)
-            tmpRect.set(b.rect.left + Ui.dp(3f), b.rect.top + Ui.dp(3f), b.rect.right - Ui.dp(3f), b.rect.top + b.rect.height() * 0.44f)
-            sheenPaint.color = 0x26FFFFFF
-            c.drawRoundRect(tmpRect, Ui.dp(12f), Ui.dp(12f), sheenPaint)
+        // Live flying jet + glowing ribbon trail
+        for (k in 0 until trailX.size) {
+            val idx = (trailPtr - trailX.size + k + 1000 * trailX.size) % trailX.size
+            val tx = trailX[idx]; val ty = trailY[idx]
+            if (tx == 0f) continue
+            val t = k.toFloat() / trailX.size
+            Ui.fill.color = (((t * 140).toInt()) shl 24) or 0x4CC9F0
+            c.drawCircle(tx, ty, Ui.dp(2f + t * 5f), Ui.fill)
         }
-        Ui.textCenter(c, "v2.0.0 · 74 flagships + 1,000/cat pack (8,074 total)", cx, height - Ui.dp(22f), Ui.dp(11f), Ui.MUTED, bold = false)
+        val jx = width * 0.5f + sin(animTime * 0.9f) * (width * 0.30f)
+        val jy = height * 0.16f + sin(animTime * 1.8f) * Ui.dp(18f)
+        val bank = cos(animTime * 0.9f) * 20f
+        c.save()
+        c.translate(jx, jy)
+        c.rotate(bank)
+        drawPlane(c, 0f, 0f, Ui.dp(28f))
+        c.restore()
+
+        Ui.textCenter(c, "AIR GAMES", cx, height * 0.27f, Ui.dp(42f))
+        Ui.textCenter(c, "MEGA 3D ARCADE · SYNTH MUSIC · OFFLINE", cx, height * 0.27f + Ui.dp(30f), Ui.dp(11f), 0xFF9BE7FF.toInt(), true)
+
+        // Animated glossy hero buttons (breathing glow on 3D Arcade!)
+        soundBtn.draw(c)
+        diffBtn.draw(c)
+        for ((i, b) in buttons.items.withIndex()) {
+            if (b === soundBtn || b === diffBtn) continue
+            val lift = if (i == 2) sin(animTime * 3.2f) * Ui.dp(2.5f) else 0f
+            c.save()
+            c.translate(0f, lift)
+            if (i == 2) {
+                tmpRect.set(b.rect.left - Ui.dp(3f), b.rect.top - Ui.dp(3f), b.rect.right + Ui.dp(3f), b.rect.bottom + Ui.dp(3f))
+                Ui.roundRect(c, tmpRect, Ui.dp(16f), 0x44FFBE0B)
+            }
+            b.draw(c)
+            tmpRect.set(b.rect.left + Ui.dp(3f), b.rect.top + Ui.dp(3f), b.rect.right - Ui.dp(3f), b.rect.top + b.rect.height() * 0.42f)
+            sheenPaint.color = 0x28FFFFFF
+            c.drawRoundRect(tmpRect, Ui.dp(12f), Ui.dp(12f), sheenPaint)
+            c.restore()
+        }
+
+        // Level-up / XP toast
+        val dtToast = System.currentTimeMillis() - Progression.lastToastTime
+        if (Progression.lastToast.isNotEmpty() && dtToast < 3200) {
+            Ui.textCenter(c, Progression.lastToast, cx, height - Ui.dp(46f), Ui.dp(13f), 0xFF00F5D4.toInt())
+        }
+        Ui.textCenter(c, "v3.0 Mega Cook · 76 Flagships (8 3D) · ${Progression.gamesPlayed} Flights Played", cx, height - Ui.dp(20f), Ui.dp(11f), Ui.MUTED, false)
     }
 
     private fun drawPlane(c: Canvas, cx: Float, cy: Float, s: Float) {
@@ -114,19 +234,32 @@ class HomeScreen(app: AppView) : Screen(app) {
     }
 
     override fun onTouch(e: MotionEvent) = buttons.onTouch(e, app)
+    override fun onDestroy() { active = false; app.removeCallbacks(ticker) }
 }
 
-/** Shared header with a back button. */
+/** Shared header with a back button and live sound toggle. */
 class Header(private val app: AppView, val title: String) {
     val back = Button("‹", Ui.CARD2) { app.back() }
+    val music = Button(if (SoundEngine.musicEnabled) "♫" else "✕", if (SoundEngine.musicEnabled) Ui.GOOD else Ui.CARD) {
+        val on = SoundEngine.toggleMusic()
+        syncMusic(on)
+    }
+    private fun syncMusic(on: Boolean) {
+        music.label = if (on) "♫" else "✕"
+        music.color = if (on) Ui.GOOD else Ui.CARD
+    }
     fun layout() {
         val s = Ui.dp(44f); val m = Ui.dp(14f)
         back.rect.set(m, m, m + s, m + s)
         back.textSize = Ui.dp(28f)
+        syncMusic(SoundEngine.musicEnabled)
+        music.rect.set(app.width - m - s, m, app.width - m, m + s)
+        music.textSize = Ui.dp(20f)
     }
     val bottom get() = Ui.dp(72f)
     fun draw(c: Canvas, w: Int) {
         back.draw(c)
+        music.draw(c)
         Ui.textCenter(c, title, w / 2f, Ui.dp(36f), Ui.dp(20f))
     }
 }
@@ -148,7 +281,7 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         ordered
     }
     private var selectedCat = if (initialCategory in categories) initialCategory else "All"
-    private var showPack = false // false = flagship hand-crafted games, true = 1,000-per-category pack!
+    private var showPack = false
     private var page = 0
     private val pageSize = 20
     private var games: List<GameInfo> = allGames
@@ -184,21 +317,16 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         catButtons.clear()
         for (cat in categories) {
             val col = when {
-                cat == selectedCat && cat == "3D" -> 0xFFFF7A00.toInt()
+                cat == selectedCat && cat == "3D" -> 0xFFFF6B35.toInt()
                 cat == selectedCat && cat == "Board" -> 0xFF2B9348.toInt()
                 cat == selectedCat -> Ui.ACCENT
                 else -> Ui.CARD
             }
             catButtons.add(Button(cat, col) {
                 if (selectedCat != cat) {
-                    selectedCat = cat
-                    page = 0
-                    scroll = 0f
-                    rebuildCategories()
-                    rebuildSubBar()
-                    rebuildGames()
-                    layout(width, height)
-                    invalidate()
+                    selectedCat = cat; page = 0; scroll = 0f
+                    rebuildCategories(); rebuildSubBar(); rebuildGames()
+                    layout(width, height); invalidate()
                 }
             })
         }
@@ -211,13 +339,13 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         subButtons.add(Button("★ Featured", if (!showPack) Ui.GOOD else Ui.CARD) {
             if (showPack) { showPack = false; page = 0; scroll = 0f; rebuildSubBar(); rebuildGames(); layout(width, height); invalidate() }
         })
-        subButtons.add(Button("+$catLabel Pack", if (showPack) 0xFFFF7A00.toInt() else Ui.CARD) {
+        subButtons.add(Button("+$catLabel Pack", if (showPack) 0xFFFF6B35.toInt() else Ui.CARD) {
             if (!showPack) { showPack = true; page = 0; scroll = 0f; rebuildSubBar(); rebuildGames(); layout(width, height); invalidate() }
         })
-        subButtons.add(Button("🎲 Random", Ui.CARD2) {
-            val cat = if (selectedCat == "All") PackCatalog.CATEGORIES.random() else selectedCat
-            val pick = PackCatalog.build(cat, Random.nextInt(PackCatalog.PER_CATEGORY))
-            app.push(pick.create(app, com.airgames.net.OfflineSession()))
+        subButtons.add(Button("🎲 Surprise", Ui.CARD2) {
+            val pool = if (!showPack && allGames.isNotEmpty()) allGames.random()
+            else PackCatalog.build(if (selectedCat == "All") PackCatalog.CATEGORIES.random() else selectedCat, Random.nextInt(PackCatalog.PER_CATEGORY))
+            app.push(pool.create(app, com.airgames.net.OfflineSession()))
         })
     }
 
@@ -245,6 +373,7 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         }
         buttons.clear()
         buttons.add(header.back)
+        buttons.add(header.music)
         for (g in games) {
             buttons.add(Button(g.name, g.color, g.tagline) {
                 if (mode == Mode.SINGLE) app.push(g.create(app, com.airgames.net.OfflineSession()))
@@ -265,7 +394,6 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         header.layout()
         val pad = Ui.dp(14f)
 
-        // Category pills
         var cx = pad
         val pillH = Ui.dp(34f)
         val pillY = catBarTop + Ui.dp(2f)
@@ -279,7 +407,6 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         maxCatScroll = maxOf(0f, cx + pad - Ui.dp(8f) - w)
         catScroll = catScroll.coerceIn(0f, maxCatScroll)
 
-        // Featured / +1000 Pack / Random bar
         if (mode == Mode.SINGLE && subButtons.items.size == 3) {
             val sw = (w - pad * 2 - Ui.dp(16f)) / 3f
             for ((i, b) in subButtons.items.withIndex()) {
@@ -289,7 +416,6 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
             }
         }
 
-        // Bottom pagination bar (when viewing 1,000-game pack)
         if (showPack && mode == Mode.SINGLE && pagerButtons.items.size == 3) {
             val py = h - Ui.dp(48f)
             val pw = (w - pad * 2 - Ui.dp(16f)) / 3f
@@ -300,20 +426,18 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
             }
         }
 
-        // Game card grid
         val cols = maxOf(2, (w / Ui.dp(190f)).toInt())
         val cw = (w - pad * (cols + 1)) / cols
         val ch = Ui.dp(112f)
         val top = subBarBottom + Ui.dp(10f)
-        for ((i, b) in buttons.items.drop(1).withIndex()) {
+        for ((i, b) in buttons.items.drop(2).withIndex()) {
             val col = i % cols; val row = i / cols
             val x = pad + col * (cw + pad); val y = top + row * (ch + pad)
             b.rect.set(x, y, x + cw, y + ch)
             b.textSize = Ui.dp(16f)
         }
         val rows = (games.size + cols - 1) / cols
-        val visibleH = h - pagerH
-        maxScroll = maxOf(0f, top + rows * (ch + pad) - visibleH + pad)
+        maxScroll = maxOf(0f, top + rows * (ch + pad) - (h - pagerH) + pad)
         scroll = scroll.coerceIn(0f, maxScroll)
     }
 
@@ -321,26 +445,25 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         c.save()
         c.translate(0f, -scroll)
         for ((idx, b) in buttons.items.withIndex()) {
-            if (b === header.back) continue
+            if (b === header.back || b === header.music) continue
             if (b.rect.bottom < scroll || b.rect.top > scroll + height) continue
             b.draw(c)
             sheenRect.set(b.rect.left + Ui.dp(3f), b.rect.top + Ui.dp(3f), b.rect.right - Ui.dp(3f), b.rect.top + b.rect.height() * 0.36f)
-            Ui.roundRect(c, sheenRect, Ui.dp(11f), 0x22FFFFFF)
+            Ui.roundRect(c, sheenRect, Ui.dp(11f), 0x24FFFFFF)
 
-            val g = games.getOrNull(idx - 1) ?: continue
+            val g = games.getOrNull(idx - 2) ?: continue
             if (g.category == "3D") {
                 badgeRect.set(b.rect.right - Ui.dp(38f), b.rect.top + Ui.dp(8f), b.rect.right - Ui.dp(8f), b.rect.top + Ui.dp(26f))
-                Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xDD101325.toInt())
+                Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xEE101325.toInt())
                 Ui.textCenter(c, "3D", badgeRect.centerX(), badgeRect.centerY(), Ui.dp(10f), 0xFFFFD166.toInt())
             } else if (g.multiPlayer) {
                 badgeRect.set(b.rect.right - Ui.dp(40f), b.rect.top + Ui.dp(8f), b.rect.right - Ui.dp(8f), b.rect.top + Ui.dp(26f))
-                Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xAA0F1226.toInt())
+                Ui.roundRect(c, badgeRect, Ui.dp(7f), 0xCC0F1226.toInt())
                 Ui.textCenter(c, "MP", badgeRect.centerX(), badgeRect.centerY(), Ui.dp(10f), 0xFF7AF2CB.toInt())
             }
         }
         c.restore()
 
-        // Top fixed header backdrop
         Ui.fill.color = Ui.BG
         c.drawRect(0f, 0f, width.toFloat(), subBarBottom + Ui.dp(4f), Ui.fill)
         header.draw(c, width)
@@ -356,29 +479,22 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
             c.drawRect(0f, height - pagerH, width.toFloat(), height.toFloat(), Ui.fill)
             pagerButtons.draw(c)
         }
-        if (games.isEmpty()) Ui.textCenter(c, "No games yet", width / 2f, height / 2f, Ui.dp(16f), Ui.MUTED)
     }
 
     override fun onTouch(e: MotionEvent): Boolean {
-        if (header.back.rect.contains(e.x, e.y) || header.back.pressed) {
-            val bs = ButtonSet(); bs.items.add(header.back); return bs.onTouch(e, app)
+        if (header.back.rect.contains(e.x, e.y) || header.back.pressed || header.music.rect.contains(e.x, e.y) || header.music.pressed) {
+            val bs = ButtonSet(); bs.items.add(header.back); bs.items.add(header.music); return bs.onTouch(e, app)
         }
-        if (showPack && mode == Mode.SINGLE && e.y >= height - pagerH) {
-            return pagerButtons.onTouch(e, app)
-        }
-        if (mode == Mode.SINGLE && e.y in subBarTop..subBarBottom) {
-            return subButtons.onTouch(e, app)
-        }
+        if (showPack && mode == Mode.SINGLE && e.y >= height - pagerH) return pagerButtons.onTouch(e, app)
+        if (mode == Mode.SINGLE && e.y in subBarTop..subBarBottom) return subButtons.onTouch(e, app)
         if ((e.y in catBarTop..catBarBottom) || draggingCat) {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; lastX = e.x; draggingCat = false }
                 MotionEvent.ACTION_MOVE -> {
-                    if (!draggingCat && kotlin.math.abs(e.x - downX) > Ui.dp(10f)) { draggingCat = true; catButtons.cancel() }
+                    if (!draggingCat && abs(e.x - downX) > Ui.dp(10f)) { draggingCat = true; catButtons.cancel() }
                     if (draggingCat) { catScroll = (catScroll - (e.x - lastX)).coerceIn(0f, maxCatScroll); lastX = e.x; invalidate(); return true }
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (draggingCat) { draggingCat = false; return true }
-                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (draggingCat) { draggingCat = false; return true }
             }
             val origX = e.x
             e.offsetLocation(catScroll, 0f)
@@ -389,7 +505,7 @@ class GameListScreen(app: AppView, private val mode: Mode, initialCategory: Stri
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downY = e.y; lastY = e.y; dragging = false }
             MotionEvent.ACTION_MOVE -> {
-                if (!dragging && kotlin.math.abs(e.y - downY) > Ui.dp(10f)) { dragging = true; buttons.cancel() }
+                if (!dragging && abs(e.y - downY) > Ui.dp(10f)) { dragging = true; buttons.cancel() }
                 if (dragging) { scroll = (scroll - (e.y - lastY)).coerceIn(0f, maxScroll); lastY = e.y; invalidate(); return true }
             }
         }
@@ -409,7 +525,7 @@ class MultiplayerScreen(app: AppView) : Screen(app) {
     })
     private val card = RectF()
 
-    init { buttons.add(header.back) }
+    init { buttons.add(header.back); buttons.add(header.music) }
 
     override fun layout(w: Int, h: Int) {
         header.layout()

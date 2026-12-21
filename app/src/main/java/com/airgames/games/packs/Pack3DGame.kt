@@ -42,7 +42,7 @@ class Pack3DGame(app: AppView, session: Session, private val spec: PackSpec) : G
     private var py = 0f
     private var tx = 0f
     private var ty = 0f
-    private var speed = 22f * spec.speedMult
+    private var speed = 22f * spec.speedMult * com.airgames.core.Progression.speedMult
     @Volatile private var score = 0
     @Volatile private var state = 1 // 1=play, 2=gameover
     private var lastX = 0f
