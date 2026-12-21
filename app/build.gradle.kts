@@ -1,0 +1,50 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.airgames"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.airgames"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            // Hobby sideload key, committed so local + CI builds can upgrade each other.
+            // Replace with a secret-backed key before any Play Store release.
+            storeFile = file("../keystore/airgames.jks")
+            storePassword = "airgames"
+            keyAlias = "airgames"
+            keyPassword = "airgames"
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+
+    packaging {
+        resources {
+            excludes += listOf("META-INF/*.version", "META-INF/*.kotlin_module", "kotlin/**", "DebugProbesKt.bin")
+        }
+    }
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+}
