@@ -440,8 +440,8 @@ class LudoGame(app: com.airgames.core.AppView, session: Session) : Game(app, ses
             cx = boardRect.left + (gridCoord[0] + 0.5f) * cellSize
             cy = boardRect.top + (gridCoord[1] + 0.5f) * cellSize
         } else if (pos < 56) {
-            // Home column (pos 52..55 -> steps 0..3)
-            val step = pos - 52
+            // Home column (pos 51..55 -> steps 0..4)
+            val step = (pos - 51).coerceIn(0, 4)
             val colCoord = HOME_COLUMNS[p][step]
             cx = boardRect.left + (colCoord[0] + 0.5f) * cellSize
             cy = boardRect.top + (colCoord[1] + 0.5f) * cellSize
@@ -537,7 +537,7 @@ class LudoGame(app: com.airgames.core.AppView, session: Session) : Game(app, ses
 
         // Draw header info
         Ui.textCenter(c, "LUDO", width / 2f, Ui.dp(24f), Ui.dp(20f), Ui.TEXT, bold = true)
-        Ui.textCenter(c, statusText, width / 2f, Ui.dp(50f), Ui.dp(14f), PLAYER_COLORS[turn], bold = true)
+        Ui.textCenter(c, statusText, width / 2f, Ui.dp(50f), Ui.dp(14f), PLAYER_COLORS[turn.coerceIn(0, 3)], bold = true)
 
         backBtn.draw(c)
 
@@ -625,7 +625,7 @@ class LudoGame(app: com.airgames.core.AppView, session: Session) : Game(app, ses
             for (idxInStack in list.indices) {
                 val tokIdx = list[idxInStack]
                 val p = tokIdx / 4
-                val rect = getTokenScreenRect(p, tokIdx)
+                val rect = getTokenScreenRect(p, tokIdx % 4)
 
                 if (total > 1) {
                     val angle = (idxInStack.toFloat() / total) * 2f * Math.PI.toFloat()

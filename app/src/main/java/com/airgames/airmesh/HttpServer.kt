@@ -148,7 +148,7 @@ class HttpServer(
 
     data class InfoSnapshot(
         val hostName: String = "AirMesh Host",
-        val version: String = "4.0.0",
+        val version: String = "4.2.0",
         val ips: List<String> = emptyList(),
         val wsPort: Int = WsServer.DEFAULT_PORT,
         val httpPort: Int = DEFAULT_PORT,

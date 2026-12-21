@@ -22,6 +22,12 @@ object GameRegistry {
             com.airgames.games.helix3d.HelixTower3DGame.INFO,
             com.airgames.games.stack3d.StackSpire3DGame.INFO,
             com.airgames.games.flight3d.AirCanyon3DGame.INFO,
+            com.airgames.games.horde3d.HordeZero3DGame.INFO,
+            com.airgames.games.archer3d.VaultArcher3DGame.INFO,
+            com.airgames.games.brawl3d.BrawlPods3DGame.INFO,
+            com.airgames.games.kart3d.ApexKart3DGame.INFO,
+            com.airgames.games.driftedge3d.DriftEdge3DGame.INFO,
+            com.airgames.games.hilltorque.HillTorqueGame.INFO,
 
             // Popular Board Games (20 classic & modern icons!)
             com.airgames.games.chess8.ChessGame.INFO,

@@ -107,25 +107,25 @@ class StarHalmaGame(app: com.airgames.core.AppView, session: Session) : Game(app
         }
         
         for (q in 5..8) {
-            for (r in -(q - 4)..0) addNodeUnique(q, r, -q-r)
+            for (r in -4..(4 - q)) addNodeUnique(q, r, -q - r)
         }
         for (q in -8..-5) {
-            for (r in 0..-(q + 4)) addNodeUnique(q, r, -q-r)
+            for (r in (-4 - q)..4) addNodeUnique(q, r, -q - r)
         }
         for (r in 5..8) {
-            for (q in -(r - 4)..0) addNodeUnique(q, r, -q-r)
+            for (q in -4..(4 - r)) addNodeUnique(q, r, -q - r)
         }
         for (r in -8..-5) {
-            for (q in 0..-(r + 4)) addNodeUnique(q, r, -q-r)
+            for (q in (-4 - r)..4) addNodeUnique(q, r, -q - r)
         }
         for (s in 5..8) {
-            for (q in -(s - 4)..0) {
+            for (q in -4..(4 - s)) {
                 val r = -s - q
                 addNodeUnique(q, r, s)
             }
         }
         for (s in -8..-5) {
-            for (q in 0..(-s - 4)) {
+            for (q in (-4 - s)..4) {
                 val r = -s - q
                 addNodeUnique(q, r, s)
             }
@@ -137,10 +137,12 @@ class StarHalmaGame(app: com.airgames.core.AppView, session: Session) : Game(app
         for (i in board.indices) board[i] = 0
         
         for (node in nodes) {
-            if (node.r >= 5) {
-                board[node.id] = 1
-            } else if (node.r <= -5) {
-                board[node.id] = 2
+            if (node.id < board.size) {
+                if (node.r >= 5) {
+                    board[node.id] = 1
+                } else if (node.r <= -5) {
+                    board[node.id] = 2
+                }
             }
         }
         

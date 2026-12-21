@@ -16,8 +16,8 @@ android {
         applicationId = "com.airgames"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "4.1.0"
+        versionCode = 9
+        versionName = "4.2.0"
     }
 
     testOptions {
@@ -60,4 +60,22 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+}
+
+val testShimOutDir = layout.buildDirectory.dir("test-shims")
+val compileTestShims = tasks.register<JavaCompile>("compileTestShims") {
+    source(fileTree("src/testShim/java"))
+    destinationDirectory.set(testShimOutDir)
+    classpath = files(androidComponents.sdkComponents.bootClasspath)
+    sourceCompatibility = "17"
+    targetCompatibility = "17"
+    options.compilerArgs.add("-Xlint:none")
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(compileTestShims)
+    inputs.dir(testShimOutDir)
+    doFirst {
+        classpath = files(testShimOutDir) + classpath
+    }
 }

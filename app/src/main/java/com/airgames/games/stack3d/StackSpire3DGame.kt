@@ -10,15 +10,21 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RectF
 import android.view.MotionEvent
+import com.airgames.audio.SoundEngine
 import com.airgames.core.AppView
 import com.airgames.core.Button
 import com.airgames.core.ButtonSet
+import com.airgames.core.GameStats
+import com.airgames.core.Progression
 import com.airgames.core.Ui
 import com.airgames.engine3d.Game3D
 import com.airgames.engine3d.Mesh3D
 import com.airgames.engine3d.MeshBuilder
 import com.airgames.engine3d.Shader3D
 import com.airgames.games.GameInfo
+import com.airgames.juice.FloatingTextPool
+import com.airgames.juice.SpringValue
+import com.airgames.juice.SurfaceTextures
 import com.airgames.net.Session
 import kotlin.math.*
 
@@ -94,6 +100,11 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
     private val cardRect = RectF()
     private var lastHud = 0L
 
+    private val floatingText = FloatingTextPool(24)
+    private val slabPopSpring = SpringValue(1f, stiffness = 320f, damping = 16f)
+    private var activeSlabCol = 0xFFFFFFFF.toInt()
+    private var runStartMs = 0L
+
     init { resetTower() }
 
     private fun nextColor(): Int {
@@ -108,14 +119,19 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
         hue = 200f
         slabCount = 1
         sx[0] = 0f; sz[0] = 0f; sw[0] = 4.2f; sd[0] = 4.2f; scol[0] = nextColor()
+        activeSlabCol = Color.HSVToColor(floatArrayOf((hue + 14f) % 360f, 0.72f, 0.98f))
         curW = 4.2f; curD = 4.2f; curX = -5.5f; curZ = 0f
-        moveAxisX = true; moveDir = 1f; moveSpeed = 6.2f
+        moveAxisX = true; moveDir = 1f; moveSpeed = 6.2f * Progression.speedMult
         for (i in 0 until MAX_DEBRIS) debActive[i] = false
+        slabPopSpring.snap(1f)
         camY = 6.5f
     }
 
     private fun startGame() {
         resetTower()
+        runStartMs = System.currentTimeMillis()
+        synchronized(floatingText) { floatingText.clear() }
+        SoundEngine.setIntensity(0.35f)
         state = 1
         app.postInvalidate()
     }
@@ -132,7 +148,12 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
     private fun dropSlab() {
         val top = slabCount - 1
         val py = slabCount * SLAB_H
-        val tol = 0.22f
+        val tol = when (Progression.difficulty) {
+            0 -> 0.28f
+            2 -> 0.18f
+            3 -> 0.15f
+            else -> 0.22f
+        }
         val newCol = nextColor()
 
         if (moveAxisX) {
@@ -144,15 +165,39 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
             if (abs(delta) <= tol) {
                 curX = sx[top]; combo++
                 perfectBanner = 0.85f
+                slabPopSpring.value = 1.24f
+                slabPopSpring.target = 1f
+                hitStop.trigger(0.038f)
+                cameraRig.zoomPunch(-3.5f)
                 particles.burst(curX, py + 0.3f, curZ, 0xFFFFD166.toInt(), 18, 7f, 0.22f)
-                com.airgames.audio.SoundEngine.perfect(combo)
-                com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+                SoundEngine.perfect(combo)
+                if (combo >= 5) SoundEngine.cheer()
+                SoundEngine.haptic(app, heavy = true)
                 shake(0.28f)
+                if (width > 0 && height > 0) {
+                    synchronized(floatingText) {
+                        floatingText.spawn(
+                            width / 2f,
+                            height * 0.34f,
+                            if (combo > 1) "PERFECT ×$combo!" else "PERFECT!",
+                            0xFFFFD166.toInt(),
+                            (1.15f + combo * 0.08f).coerceAtMost(1.75f),
+                            0.85f
+                        )
+                    }
+                }
                 if (combo >= 5 && curW < 4.5f) curW = (curW + 0.18f).coerceAtMost(4.5f)
             } else {
                 combo = 0
-                com.airgames.audio.SoundEngine.click()
-                com.airgames.audio.SoundEngine.haptic(app, heavy = false)
+                slabPopSpring.value = 0.88f
+                slabPopSpring.target = 1f
+                SoundEngine.clink()
+                SoundEngine.haptic(app, heavy = false)
+                if (width > 0 && height > 0) {
+                    synchronized(floatingText) {
+                        floatingText.spawn(width / 2f, height * 0.38f, "+1", 0xFFFFFFFF.toInt(), 0.95f, 0.55f)
+                    }
+                }
                 val overlap = curW - abs(delta)
                 val cutW = abs(delta)
                 val cutX = curX + (if (delta > 0) overlap * 0.5f else -overlap * 0.5f)
@@ -169,15 +214,39 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
             if (abs(delta) <= tol) {
                 curZ = sz[top]; combo++
                 perfectBanner = 0.85f
+                slabPopSpring.value = 1.24f
+                slabPopSpring.target = 1f
+                hitStop.trigger(0.038f)
+                cameraRig.zoomPunch(-3.5f)
                 particles.burst(curX, py + 0.3f, curZ, 0xFFFFD166.toInt(), 18, 7f, 0.22f)
-                com.airgames.audio.SoundEngine.perfect(combo)
-                com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+                SoundEngine.perfect(combo)
+                if (combo >= 5) SoundEngine.cheer()
+                SoundEngine.haptic(app, heavy = true)
                 shake(0.28f)
+                if (width > 0 && height > 0) {
+                    synchronized(floatingText) {
+                        floatingText.spawn(
+                            width / 2f,
+                            height * 0.34f,
+                            if (combo > 1) "PERFECT ×$combo!" else "PERFECT!",
+                            0xFFFFD166.toInt(),
+                            (1.15f + combo * 0.08f).coerceAtMost(1.75f),
+                            0.85f
+                        )
+                    }
+                }
                 if (combo >= 5 && curD < 4.5f) curD = (curD + 0.18f).coerceAtMost(4.5f)
             } else {
                 combo = 0
-                com.airgames.audio.SoundEngine.click()
-                com.airgames.audio.SoundEngine.haptic(app, heavy = false)
+                slabPopSpring.value = 0.88f
+                slabPopSpring.target = 1f
+                SoundEngine.clink()
+                SoundEngine.haptic(app, heavy = false)
+                if (width > 0 && height > 0) {
+                    synchronized(floatingText) {
+                        floatingText.spawn(width / 2f, height * 0.38f, "+1", 0xFFFFFFFF.toInt(), 0.95f, 0.55f)
+                    }
+                }
                 val overlap = curD - abs(delta)
                 val cutD = abs(delta)
                 val cutZ = curZ + (if (delta > 0) overlap * 0.5f else -overlap * 0.5f)
@@ -187,7 +256,6 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
             }
         }
 
-        val idx = slabCount % MAX_SLABS
         if (slabCount < MAX_SLABS) slabCount++
         else {
             // Shift down smoothly so tower can go forever
@@ -197,9 +265,11 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
         }
         val put = slabCount - 1
         sx[put] = curX; sz[put] = curZ; sw[put] = curW; sd[put] = curD; scol[put] = newCol
+        activeSlabCol = Color.HSVToColor(floatArrayOf((hue + 14f) % 360f, 0.72f, 0.98f))
         score++
-        val dm = com.airgames.core.Progression.speedMult
+        val dm = Progression.speedMult
         moveSpeed = ((6.2f + score * 0.12f) * dm).coerceAtMost(17f)
+        SoundEngine.setIntensity((0.35f + score * 0.015f + combo * 0.08f).coerceIn(0.35f, 0.98f))
         moveAxisX = !moveAxisX
         moveDir = if (score % 2 == 0) 1f else -1f
         if (moveAxisX) { curX = -moveDir * 5.8f; curZ = sz[put] }
@@ -209,10 +279,17 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
     private fun endGame() {
         state = 2
+        hitStop.trigger(0.075f)
+        cameraRig.zoomPunch(-7f)
         shake(0.75f)
-        com.airgames.audio.SoundEngine.lose()
-        com.airgames.audio.SoundEngine.haptic(app, heavy = true)
-        com.airgames.core.Progression.awardGame(score * 8)
+        SoundEngine.lose()
+        SoundEngine.haptic(app, heavy = true)
+        val totalScore = score * 8
+        val durationSec = if (runStartMs > 0L) ((System.currentTimeMillis() - runStartMs) / 1000L).coerceAtLeast(1L) else 1L
+        val isNewBest = score > bestScore && bestScore > 0
+        GameStats.recordResult(INFO.id, totalScore, null, durationSec, Progression.difficulty, category = INFO.category)
+        Progression.awardGame(totalScore)
+        if (isNewBest) SoundEngine.cheer()
         if (score > bestScore) {
             bestScore = score
             prefs.edit().putInt("stack3d_best", bestScore).apply()
@@ -226,6 +303,8 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
     override fun onGlFrame(dt: Float, shader: Shader3D) {
         val m = box ?: return
+        synchronized(floatingText) { floatingText.update(dt) }
+        slabPopSpring.update(dt)
         if (perfectBanner > 0f) perfectBanner -= dt
 
         // Shift sky hue subtly as score grows
@@ -258,27 +337,41 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
             if (dy[i] < topY - 22f) debActive[i] = false
         }
 
-        // Smooth camera follow
+        // Smooth camera follow with CameraRig trauma shake
         val targetCamY = topY + 7.2f
         camY += (targetCamY - camY) * (dt * 4.5f).coerceAtMost(1f)
         val orbit = if (state == 0) sin(System.currentTimeMillis() * 0.0005f) * 2.5f else 0f
-        mat.setCamera(9.2f + orbit, camY, 9.2f, 0f, topY - 1.5f, 0f)
-        shader.setCameraPos(9.2f + orbit, camY, 9.2f)
+        val camX = 9.2f + orbit + shakeOffsetX()
+        val camYSh = camY + shakeOffsetY()
+        mat.setCamera(camX, camYSh, 9.2f, 0f, topY - 1.5f, 0f)
+        shader.setCameraPos(camX, camYSh, 9.2f)
         shader.setLight(0.55f, 0.9f, 0.45f)
 
+        val texMarble = textureId(SurfaceTextures.TEX_MARBLE)
+        val texWood = textureId(SurfaceTextures.TEX_WOOD)
+
         // Base plinth
-        mat.draw(shader, m, 0f, -2.5f, 0f, 4.2f, 4.5f, 4.2f, tintHex = 0xFF1F2752.toInt())
+        mat.draw(shader, m, 0f, -2.5f, 0f, 4.2f, 4.5f, 4.2f, tintHex = 0xFF1F2752.toInt(), texId = texMarble, uvScale = 2f)
 
         // Tower slabs
         val start = (slabCount - 30).coerceAtLeast(0)
         for (i in start until slabCount) {
-            val em = if (i == slabCount - 1 && perfectBanner > 0f) 0.55f else 0f
-            mat.draw(shader, m, sx[i], i * SLAB_H, sz[i], sw[i], SLAB_H, sd[i], tintHex = scol[i], emissive = em, gridMode = 2f)
+            val isTop = i == slabCount - 1
+            val pop = if (isTop) slabPopSpring.value else 1f
+            val em = if (isTop && perfectBanner > 0f) 0.55f else 0f
+            mat.draw(shader, m, sx[i], i * SLAB_H, sz[i], sw[i] * pop, SLAB_H, sd[i] * pop, tintHex = scol[i], emissive = em, gridMode = 2f, texId = texWood)
         }
 
-        // Active moving slab
+        // Contact shadow on top slab beneath moving slab + Active moving slab
         if (state == 1) {
-            mat.draw(shader, m, curX, topY, curZ, curW, SLAB_H, curD, tintHex = Color.HSVToColor(floatArrayOf((hue + 14f) % 360f, 0.72f, 0.98f)), emissive = 0.15f)
+            val topIdx = slabCount - 1
+            val topSurfaceY = topIdx * SLAB_H + SLAB_H * 0.5f
+            if (abs(curX - sx[topIdx]) < sw[topIdx] * 0.95f && abs(curZ - sz[topIdx]) < sd[topIdx] * 0.95f) {
+                shadowMesh?.let {
+                    mat.drawContactShadow(shader, it, curX, topSurfaceY, curZ, radius = maxOf(curW, curD) * 0.55f, alpha = 0.28f)
+                }
+            }
+            mat.draw(shader, m, curX, topY, curZ, curW, SLAB_H, curD, tintHex = activeSlabCol, emissive = 0.15f, gridMode = 2f, texId = texWood)
         }
 
         // Debris slices
@@ -308,6 +401,7 @@ class StackSpire3DGame(app: AppView, session: Session) : Game3D(app, session) {
             if (perfectBanner > 0f) {
                 Ui.textCenter(c, if (combo > 1) "PERFECT ×$combo!" else "PERFECT!", width / 2f, Ui.dp(106f), Ui.dp(20f), 0xFFFFD166.toInt())
             }
+            synchronized(floatingText) { floatingText.draw(c, Ui.dp(20f)) }
         } else if (state == 0) {
             Ui.textCenter(c, "STACK SPIRE 3D", width / 2f, height * 0.22f, Ui.dp(34f))
             Ui.textCenter(c, "BEST $bestScore", width / 2f, height * 0.22f + Ui.dp(34f), Ui.dp(15f), 0xFFFFD166.toInt())

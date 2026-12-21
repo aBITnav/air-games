@@ -201,7 +201,7 @@ class AirMeshService : Service() {
                             infoProvider = {
                                 HttpServer.InfoSnapshot(
                                     hostName = Device.name(this@AirMeshService),
-                                    version = "4.1.0",
+                                    version = "4.2.0",
                                     ips = prioritizedIps(),
                                     wsPort = createdWs.boundPort,
                                     httpPort = HttpServer.DEFAULT_PORT,

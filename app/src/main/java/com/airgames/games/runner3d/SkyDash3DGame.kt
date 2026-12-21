@@ -9,15 +9,21 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.MotionEvent
+import com.airgames.audio.SoundEngine
 import com.airgames.core.AppView
 import com.airgames.core.Button
 import com.airgames.core.ButtonSet
+import com.airgames.core.GameStats
+import com.airgames.core.Progression
 import com.airgames.core.Ui
 import com.airgames.engine3d.Game3D
 import com.airgames.engine3d.Mesh3D
 import com.airgames.engine3d.MeshBuilder
 import com.airgames.engine3d.Shader3D
 import com.airgames.games.GameInfo
+import com.airgames.juice.FloatingTextPool
+import com.airgames.juice.SpringValue
+import com.airgames.juice.SurfaceTextures
 import com.airgames.net.Session
 import kotlin.math.*
 import kotlin.random.Random
@@ -102,6 +108,12 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
     private val cardRect = RectF()
     private var lastHudTick = 0L
 
+    private val floatingText = FloatingTextPool(24)
+    private val runnerScaleSpring = SpringValue(1f, stiffness = 300f, damping = 16f)
+    private var wasAirborne = false
+    private var nextMilestoneM = 250
+    private var runStartMs = 0L
+
     private val trainColors = intArrayOf(0xFFE63946.toInt(), 0xFF00B4D8.toInt(), 0xFF8338EC.toInt(), 0xFF2EC4B6.toInt())
     private val bldgPalette = intArrayOf(0xFF1A2048.toInt(), 0xFF23265A.toInt(), 0xFF2E1E4E.toInt(), 0xFF183052.toInt())
 
@@ -123,7 +135,7 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
     private fun startGame() {
         distance = 0f
         coins = 0
-        speed = 23f * com.airgames.core.Progression.speedMult
+        speed = 23f * Progression.speedMult
         shieldTimer = 0f
         targetLane = 0
         playerX = 0f
@@ -132,11 +144,17 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
         slideTimer = 0f
         worldZ = 0f
         nextObsZ = -32f
+        wasAirborne = false
+        nextMilestoneM = 250
+        runStartMs = System.currentTimeMillis()
+        runnerScaleSpring.snap(1f)
+        synchronized(floatingText) { floatingText.clear() }
         for (i in 0 until OBS_COUNT) obsActive[i] = false
         for (i in 0 until COIN_COUNT) coinActive[i] = false
         for (k in 0 until 6) spawnWave()
         state = 1
-        com.airgames.audio.SoundEngine.boost()
+        SoundEngine.setIntensity(0.45f)
+        SoundEngine.boost()
         app.postInvalidate()
     }
 
@@ -165,7 +183,13 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
             obsColor[idx] = trainColors[Random.nextInt(trainColors.size)]
             placed++
         }
-        nextObsZ -= (18f + Random.nextFloat() * 10f)
+        val gapBase = when (Progression.difficulty) {
+            0 -> 21f
+            2 -> 16f
+            3 -> 14.5f
+            else -> 18f
+        }
+        nextObsZ -= (gapBase + Random.nextFloat() * 10f)
     }
 
     private fun spawnCoinLine(lane: Int, startZ: Float) {
@@ -198,13 +222,27 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
         val rMesh = runnerMesh ?: return
         val hMesh = shieldMesh ?: return
 
+        synchronized(floatingText) { floatingText.update(dt) }
+        runnerScaleSpring.update(dt)
         coinSpin += dt * 190f
         if (state == 1) {
-            val dm = com.airgames.core.Progression.speedMult
+            val dm = Progression.speedMult
             speed = ((23f + distance * 0.048f) * dm).coerceAtMost(58f)
             targetFov = 62f + ((speed - 22f) * 0.42f).coerceIn(0f, 16f)
+            SoundEngine.setIntensity((0.45f + ((speed - 22f) / 36f) * 0.5f).coerceIn(0.4f, 0.98f))
             val dz = speed * dt
             distance += dz
+            if (distance >= nextMilestoneM) {
+                val m = nextMilestoneM
+                nextMilestoneM += 250
+                SoundEngine.cheer()
+                cameraRig.zoomPunch(-5f)
+                if (width > 0 && height > 0) {
+                    synchronized(floatingText) {
+                        floatingText.spawn(width / 2f, height * 0.28f, "${m}m!", 0xFF28E7C5.toInt(), 1.35f, 0.95f)
+                    }
+                }
+            }
             worldZ = (worldZ + dz) % 6f
             runPhase += dt * speed * 0.48f
             if (shieldTimer > 0f) shieldTimer -= dt
@@ -215,9 +253,19 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
             playerX += (desiredX - playerX) * (dt * 15f).coerceAtMost(1f)
 
             // Jump physics
+            wasAirborne = playerY > 0.05f
             playerVy -= 42f * dt
             playerY += playerVy * dt
-            if (playerY <= 0f) { playerY = 0f; playerVy = 0f }
+            if (playerY <= 0f) {
+                playerY = 0f
+                playerVy = 0f
+                if (wasAirborne) {
+                    runnerScaleSpring.value = 0.72f
+                    runnerScaleSpring.target = 1f
+                    SoundEngine.clink()
+                    cameraRig.kick(0f, -0.14f)
+                }
+            }
 
             // Move obstacles & collide
             nextObsZ += dz
@@ -240,6 +288,9 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
                         if (shieldTimer > 0f) {
                             shieldTimer = 0f
                             obsActive[i] = false
+                            hitStop.trigger(0.06f)
+                            shake(0.55f)
+                            SoundEngine.perfect(4)
                         } else {
                             endGame()
                         }
@@ -256,8 +307,20 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
                     coinActive[i] = false
                     coins++
                     particles.burst(coinX[i], coinY[i], 0f, 0xFFFFD166.toInt(), 8, 5f, 0.18f)
-                    com.airgames.audio.SoundEngine.coin(coins % 12)
-                    com.airgames.audio.SoundEngine.haptic(app, heavy = false)
+                    SoundEngine.coin(coins % 12)
+                    if (coins % 10 == 0) {
+                        SoundEngine.perfect(coins / 10)
+                        if (width > 0 && height > 0) {
+                            synchronized(floatingText) {
+                                floatingText.spawn(width / 2f, height * 0.34f, "×$coins COINS!", 0xFFFFD166.toInt(), 1.25f, 0.85f)
+                            }
+                        }
+                    } else if (width > 0 && height > 0) {
+                        synchronized(floatingText) {
+                            floatingText.spawn(width * (0.5f + targetLane * 0.14f), height * 0.44f, "+15", 0xFFFFD166.toInt(), 0.9f, 0.5f)
+                        }
+                    }
+                    SoundEngine.haptic(app, heavy = false)
                 }
             }
         } else if (state == 0) {
@@ -281,8 +344,12 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
         shader.setCameraPos(camX, camY, camZ)
         shader.setLight(-0.45f, 0.85f, 0.42f)
 
+        val texAsphalt = textureId(SurfaceTextures.TEX_ASPHALT)
+        val texNeon = textureId(SurfaceTextures.TEX_NEON_GRID)
+        val texMetal = textureId(SurfaceTextures.TEX_METAL)
+
         // Glowing synthwave grid ground deck
-        mat.draw(shader, box, 0f, -0.55f, -52f, 12.2f, 1f, 140f, tintHex = 0xFF171D3C.toInt(), gridMode = 1f)
+        mat.draw(shader, box, 0f, -0.55f, -52f, 12.2f, 1f, 140f, tintHex = 0xFF171D3C.toInt(), gridMode = 1f, texId = texAsphalt, uvScale = 12f)
         // 3 Neon rail dividers
         for (lane in -1..1) {
             val lx = lane * LANE_W
@@ -297,7 +364,7 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
         // Buildings with neon accent roofs
         for (i in 0 until BLDG_COUNT) {
-            mat.draw(shader, box, bldgX[i], bldgH[i] * 0.5f - 0.5f, bldgZ[i], bldgW[i], bldgH[i], 4.8f, tintHex = bldgCol[i])
+            mat.draw(shader, box, bldgX[i], bldgH[i] * 0.5f - 0.5f, bldgZ[i], bldgW[i], bldgH[i], 4.8f, tintHex = bldgCol[i], texId = texNeon, uvScale = 2f)
             mat.draw(shader, box, bldgX[i], bldgH[i] - 0.3f, bldgZ[i], bldgW[i] + 0.15f, 0.25f, 4.9f, tintHex = if (i % 2 == 0) 0xFF4F8CFF.toInt() else 0xFFFF5C8A.toInt(), emissive = 0.7f)
         }
 
@@ -308,17 +375,18 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
             val oz = obsZ[i]
             when (obsType[i]) {
                 0 -> { // Low neon barrier (jump over)
-                    mat.draw(shader, box, ox, 0.65f, oz, 2.0f, 1.1f, 0.45f, tintHex = 0xFFFFBE0B.toInt(), emissive = 0.35f)
+                    mat.draw(shader, box, ox, 0.65f, oz, 2.0f, 1.1f, 0.45f, tintHex = 0xFFFFBE0B.toInt(), emissive = 0.35f, texId = texMetal)
                     mat.draw(shader, box, ox - 0.85f, 0.65f, oz, 0.22f, 1.3f, 0.5f, tintHex = 0xFF22223B.toInt())
                     mat.draw(shader, box, ox + 0.85f, 0.65f, oz, 0.22f, 1.3f, 0.5f, tintHex = 0xFF22223B.toInt())
                 }
                 1 -> { // High overhead gate (slide under)
-                    mat.draw(shader, box, ox, 2.55f, oz, 2.15f, 1.35f, 0.45f, tintHex = 0xFFFF3366.toInt(), emissive = 0.4f)
+                    mat.draw(shader, box, ox, 2.55f, oz, 2.15f, 1.35f, 0.45f, tintHex = 0xFFFF3366.toInt(), emissive = 0.4f, texId = texMetal)
                     mat.draw(shader, box, ox - 1.0f, 1.6f, oz, 0.2f, 3.2f, 0.35f, tintHex = 0xFF555E8A.toInt())
                     mat.draw(shader, box, ox + 1.0f, 1.6f, oz, 0.2f, 3.2f, 0.35f, tintHex = 0xFF555E8A.toInt())
                 }
                 else -> { // 3D Subway Train car!
-                    mat.draw(shader, box, ox, 1.45f, oz, 2.15f, 2.85f, 8.2f, tintHex = obsColor[i])
+                    shadowMesh?.let { mat.drawContactShadow(shader, it, ox, -0.04f, oz, radius = 2.1f, alpha = 0.40f) }
+                    mat.draw(shader, box, ox, 1.45f, oz, 2.15f, 2.85f, 8.2f, tintHex = obsColor[i], texId = texMetal, uvScale = 2f)
                     mat.draw(shader, box, ox, 2.05f, oz + 4.12f, 1.75f, 0.72f, 0.08f, tintHex = 0xFFCAF0F8.toInt(), emissive = 0.8f)
                     mat.draw(shader, box, ox - 0.6f, 0.85f, oz + 4.12f, 0.35f, 0.25f, 0.08f, tintHex = 0xFFFFE66D.toInt(), emissive = 0.9f)
                     mat.draw(shader, box, ox + 0.6f, 0.85f, oz + 4.12f, 0.35f, 0.25f, 0.08f, tintHex = 0xFFFFE66D.toInt(), emissive = 0.9f)
@@ -326,17 +394,23 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
             }
         }
 
-        // Spinning 3D gold coins
+        // Spinning 3D gold coins + contact shadows
         for (i in 0 until COIN_COUNT) {
             if (!coinActive[i]) continue
+            shadowMesh?.let { mat.drawContactShadow(shader, it, coinX[i], -0.04f, coinZ[i], radius = 0.48f, alpha = 0.32f) }
             mat.draw(shader, cMesh, coinX[i], coinY[i] + sin(coinSpin * 0.04f + i) * 0.14f, coinZ[i], 1f, 1f, 1f, rotY = coinSpin + i * 20f, tintHex = 0xFFFFD166.toInt(), emissive = 0.55f)
         }
 
-        // Player 3D Runner
-        val squashY = if (slideTimer > 0f) 0.45f else 1f
+        // Player contact shadow & 3D Runner
+        shadowMesh?.let {
+            val shRad = (1.1f - playerY * 0.12f).coerceIn(0.45f, 1.1f)
+            val shAlpha = (0.55f - playerY * 0.08f).coerceIn(0.15f, 0.55f)
+            mat.drawContactShadow(shader, it, playerX, -0.04f, 0f, radius = shRad, alpha = shAlpha)
+        }
+        val squashY = (if (slideTimer > 0f) 0.45f else 1f) * runnerScaleSpring.value
         val bob = if (playerY <= 0.05f && slideTimer <= 0f) abs(sin(runPhase)) * 0.18f else 0f
         val tiltZ = (targetLane * LANE_W - playerX) * -6.5f
-        mat.draw(shader, rMesh, playerX, playerY + bob, 0f, 1f, squashY, 1f, rotX = if (slideTimer > 0f) -25f else 8f, rotZ = tiltZ)
+        mat.draw(shader, rMesh, playerX, playerY + bob, 0f, 1f / sqrt(runnerScaleSpring.value.coerceAtLeast(0.5f)), squashY, 1f, rotX = if (slideTimer > 0f) -25f else 8f, rotZ = tiltZ)
         mat.draw(shader, hMesh, playerX, playerY + bob + 1.65f * squashY, 0f, 1f, 1f, 1f, tintHex = 0xFFFFD6BA.toInt())
 
         // Throttle HUD overlay invalidation to ~20 Hz so GL stays silky smooth
@@ -349,13 +423,19 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
 
     private fun endGame() {
         state = 2
+        hitStop.trigger(0.085f)
+        cameraRig.zoomPunch(-8f)
         shake(1.1f)
         particles.burst(playerX, playerY + 1f, 0f, 0xFFFF5C8A.toInt(), 28, 10f, 0.3f)
-        com.airgames.audio.SoundEngine.explode()
-        com.airgames.audio.SoundEngine.lose()
-        com.airgames.audio.SoundEngine.haptic(app, heavy = true)
+        SoundEngine.explode()
+        SoundEngine.lose()
+        SoundEngine.haptic(app, heavy = true)
         val score = distance.toInt() + coins * 15
-        com.airgames.core.Progression.awardGame(score, bonusCoins = coins)
+        val durationSec = if (runStartMs > 0L) ((System.currentTimeMillis() - runStartMs) / 1000L).coerceAtLeast(1L) else 1L
+        val isNewBest = score > bestScore && bestScore > 0
+        GameStats.recordResult(INFO.id, score, null, durationSec, Progression.difficulty, category = INFO.category)
+        Progression.awardGame(score, bonusCoins = coins)
+        if (isNewBest) SoundEngine.cheer()
         if (score > bestScore) {
             bestScore = score
             prefs.edit().putInt("runner3d_best", bestScore).apply()
@@ -380,6 +460,7 @@ class SkyDash3DGame(app: AppView, session: Session) : Game3D(app, session) {
         if (state == 1) {
             Ui.textCenter(c, "${distance.toInt()} m", width / 2f, Ui.dp(34f), Ui.dp(26f))
             Ui.textCenter(c, "🪙 $coins   ·   SCORE $score", width / 2f, Ui.dp(64f), Ui.dp(14f), 0xFFFFD166.toInt())
+            synchronized(floatingText) { floatingText.draw(c, Ui.dp(20f)) }
         } else if (state == 0) {
             Ui.textCenter(c, "SKY DASH 3D", width / 2f, height * 0.24f, Ui.dp(38f))
             Ui.textCenter(c, "BEST $bestScore", width / 2f, height * 0.24f + Ui.dp(34f), Ui.dp(15f), 0xFFFFD166.toInt())

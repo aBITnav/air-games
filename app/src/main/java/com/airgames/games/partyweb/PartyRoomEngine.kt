@@ -1490,13 +1490,13 @@ class PartyRoomEngine : WsServer.RoomGameHost {
     // =========================================================================
 
     private val spyClusterWords: Map<String, List<String>> = mapOf(
-        "SPACE" to listOf("ROCKET", "ORBIT", "MOON", "SATURN", "COMET", "GALAXY", "STAR", "METEOR"),
+        "SPACE" to listOf("ROCKET", "NEBULA", "MOON", "SATURN", "COMET", "GALAXY", "STAR", "METEOR"),
         "OCEAN" to listOf("ANCHOR", "WHALE", "CORAL", "SUBMARINE", "WAVE", "ISLAND", "HARBOR", "PEARL"),
         "FLIGHT" to listOf("RUNWAY", "COCKPIT", "WING", "TURBINE", "PASSPORT", "CLOUD", "JET", "RADAR"),
         "KITCHEN" to listOf("SPATULA", "PEPPER", "OVEN", "COFFEE", "WAFFLE", "PLATE", "KETTLE", "HONEY"),
         "MUSIC" to listOf("PIANO", "TRUMPET", "DRUM", "CHORD", "STAGE", "VIOLIN", "VINYL", "OPERA"),
         "ROYAL" to listOf("CROWN", "CASTLE", "KNIGHT", "THRONE", "SCEPTER", "DIAMOND", "BANNER", "DRAGON"),
-        "SPY" to listOf("CIPHER", "SHADOW", "VAULT", "LASER", "BADGE", "SIGNAL", "AGENT", "PORTAL"),
+        "SPY" to listOf("CIPHER", "SHADOW", "VAULT", "LASER", "BADGE", "BEACON", "AGENT", "PORTAL"),
         "NATURE" to listOf("CANYON", "FOREST", "GLACIER", "VOLCANO", "RIVER", "SUMMIT", "THUNDER", "DESERT")
     )
 
@@ -1607,7 +1607,8 @@ class PartyRoomEngine : WsServer.RoomGameHost {
                 if (gr.phase != "playing" || gr.subPhase != "guess") return
                 if (p.team != gr.activeTeam || p.role != "operative") return
                 val idx = (data["index"] as? Number)?.toInt() ?: return
-                if (idx !in 0 until 25 || gr.spyRevealed[idx]) return
+                val boardSize = minOf(gr.spyWords.size, gr.spyColors.size, gr.spyRevealed.size)
+                if (idx !in 0 until boardSize || gr.spyRevealed[idx]) return
                 revealSpyCardLocked(gr, p, idx, nowMs, out)
             }
             "end_turn" -> {
@@ -1708,8 +1709,10 @@ class PartyRoomEngine : WsServer.RoomGameHost {
     }
 
     private fun spyRemainingLocked(gr: GameRoom, team: String): Int {
+        val count = minOf(gr.spyColors.size, gr.spyRevealed.size)
+        if (count < 25) return 0
         var rem = 0
-        for (i in 0 until 25) {
+        for (i in 0 until count) {
             if (!gr.spyRevealed[i] && gr.spyColors[i] == team) rem++
         }
         return rem
@@ -1717,6 +1720,7 @@ class PartyRoomEngine : WsServer.RoomGameHost {
 
     private fun tickSpyGridLocked(gr: GameRoom, nowMs: Long, out: MutableList<OutMsg>) {
         if (gr.phase != "playing") return
+        if (gr.spyWords.size < 25 || gr.spyColors.size < 25 || gr.spyRevealed.size < 25) return
         val team = gr.activeTeam
         if (gr.subPhase == "clue") {
             val spymaster = gr.players.firstOrNull { it.team == team && it.role == "spymaster" } ?: return
@@ -2833,14 +2837,19 @@ class PartyRoomEngine : WsServer.RoomGameHost {
                 base["guessesLeft"] = gr.guessesLeft
                 base["redRemaining"] = spyRemainingLocked(gr, "red")
                 base["blueRemaining"] = spyRemainingLocked(gr, "blue")
-                val board = (0 until gr.spyWords.size).map { idx ->
-                    val rev = gr.spyRevealed[idx] || gr.phase == "gameover"
-                    linkedMapOf<String, Any?>(
-                        "index" to idx,
-                        "word" to gr.spyWords[idx],
-                        "revealed" to gr.spyRevealed[idx],
-                        "color" to if (rev) gr.spyColors[idx] else null
-                    )
+                val boardSize = minOf(gr.spyWords.size, gr.spyColors.size, gr.spyRevealed.size)
+                val board = if (boardSize >= 25) {
+                    (0 until boardSize).map { idx ->
+                        val rev = gr.spyRevealed[idx] || gr.phase == "gameover"
+                        linkedMapOf<String, Any?>(
+                            "index" to idx,
+                            "word" to gr.spyWords[idx],
+                            "revealed" to gr.spyRevealed[idx],
+                            "color" to if (rev) gr.spyColors[idx] else null
+                        )
+                    }
+                } else {
+                    emptyList()
                 }
                 base["board"] = board
                 base["rosters"] = gr.players.map {
@@ -2945,7 +2954,7 @@ class PartyRoomEngine : WsServer.RoomGameHost {
             "spygrid" -> {
                 priv["team"] = p.team
                 priv["role"] = p.role
-                priv["keycard"] = if (p.role == "spymaster") gr.spyColors.toList() else null
+                priv["keycard"] = if (p.role == "spymaster" && gr.spyColors.size >= 25) gr.spyColors.toList() else null
             }
             "bombword" -> {
                 priv["lives"] = p.lives

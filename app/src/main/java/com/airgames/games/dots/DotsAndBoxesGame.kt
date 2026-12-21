@@ -204,7 +204,7 @@ class DotsAndBoxesGame(app: AppView, session: Session) : Game(app, session) {
         if (c > 0) {
             if (isBoxCompleteAfterV(r, c - 1, idx)) completes = true
         }
-        if (c < 5) {
+        if (c < 4) {
             if (isBoxCompleteAfterV(r, c, idx)) completes = true
         }
         return completes
@@ -254,7 +254,7 @@ class DotsAndBoxesGame(app: AppView, session: Session) : Game(app, session) {
         val r = vIdx / 5
         val c = vIdx % 5
         if (c > 0 && boxHas3SidesAfterV(r, c - 1, vIdx)) return true
-        if (c < 5 && boxHas3SidesAfterV(r, c, vIdx)) return true
+        if (c < 4 && boxHas3SidesAfterV(r, c, vIdx)) return true
         return false
     }
 
@@ -492,7 +492,7 @@ class DotsAndBoxesGame(app: AppView, session: Session) : Game(app, session) {
                 boxOwners[r * 4 + (c - 1)] = currentTurn
                 boxesCompleted++
             }
-            if (c < 5 && boxOwners[r * 4 + c] == -1 && isBoxComplete(r, c)) {
+            if (c < 4 && boxOwners[r * 4 + c] == -1 && isBoxComplete(r, c)) {
                 boxOwners[r * 4 + c] = currentTurn
                 boxesCompleted++
             }

@@ -27,6 +27,11 @@ object Progression {
             field = value
             prefs?.edit()?.putBoolean("power_saver_60hz", value)?.apply()
         }
+    var autoPlayDemo: Boolean = false
+        set(value) {
+            field = value
+            prefs?.edit()?.putBoolean("auto_play_demo", value)?.apply()
+        }
 
     fun init(ctx: Context) {
         val p = ctx.applicationContext.getSharedPreferences("airgames_progress", Context.MODE_PRIVATE)
@@ -37,6 +42,7 @@ object Progression {
         bestCombo = p.getInt("best_combo", 0)
         difficulty = p.getInt("difficulty", 1).coerceIn(0, 3)
         powerSaver60Hz = p.getBoolean("power_saver_60hz", false)
+        autoPlayDemo = p.getBoolean("auto_play_demo", false)
         upgradeLevels.clear()
         for ((k, v) in p.all) {
             if (k.startsWith("upg_") && v is Int) {
@@ -51,6 +57,7 @@ object Progression {
         initialXp: Int = 0,
         initialDifficulty: Int = 1,
         powerSaver: Boolean = false,
+        autoPlay: Boolean = false,
         detachPrefs: Boolean = true
     ) {
         if (detachPrefs) prefs = null
@@ -62,6 +69,7 @@ object Progression {
         lastToast = ""
         lastToastTime = 0L
         powerSaver60Hz = powerSaver
+        autoPlayDemo = autoPlay
         upgradeLevels.clear()
     }
 

@@ -223,6 +223,7 @@ class OrbitWormGame(app: com.airgames.core.AppView, session: Session) : Game(app
             ai.xHist[0] = ai.x
             ai.yHist[0] = ai.y
 
+            var aiEaten = 0
             val iter = foods.iterator()
             while (iter.hasNext()) {
                 val f = iter.next()
@@ -231,12 +232,14 @@ class OrbitWormGame(app: com.airgames.core.AppView, session: Session) : Game(app
                 if (dx * dx + dy * dy < 35f * 35f) {
                     iter.remove()
                     ai.length = min(MAX_SEGMENTS, ai.length + 1)
-                    spawnRandomFood()
+                    aiEaten++
                 }
             }
+            repeat(aiEaten) { spawnRandomFood() }
         }
 
         // Check player eating food
+        var playerEaten = 0
         val foodIter = foods.iterator()
         while (foodIter.hasNext()) {
             val f = foodIter.next()
@@ -246,9 +249,10 @@ class OrbitWormGame(app: com.airgames.core.AppView, session: Session) : Game(app
                 foodIter.remove()
                 score += 10
                 playerLength = min(MAX_SEGMENTS, playerLength + 2)
-                spawnRandomFood()
+                playerEaten++
             }
         }
+        repeat(playerEaten) { spawnRandomFood() }
 
         // Check collisions between player and AI bodies
         for (ai in aiWorms) {

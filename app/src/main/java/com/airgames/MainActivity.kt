@@ -158,6 +158,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        appView.pauseAutoPlay()
         activePlatformScreen?.onPlatformPause()
         activeGlView?.onPause()
         SoundEngine.pause()
@@ -168,6 +169,7 @@ class MainActivity : Activity() {
         super.onResume()
         activeGlView?.onResume()
         activePlatformScreen?.onPlatformResume()
+        appView.syncAutoPlay()
         SoundEngine.resume()
     }
 

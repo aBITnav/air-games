@@ -59,10 +59,21 @@ class HomeScreen(app: AppView) : Screen(app) {
     private val missionsBtn = Button("FLIGHT MISSIONS", 0xFF2B9348.toInt(), "3 Active Goals") {
         app.push(MissionsScreen(app))
     }
+    private val demoTourBtn = Button("DEMO TOUR", 0xFF7B2CBF.toInt(), "Auto Showcase") {
+        SoundEngine.boost()
+        app.startAutoTour()
+    }
     private val saverBtn = Button("60Hz SAVER: OFF", Ui.CARD2, "Battery Mode") {
         Progression.powerSaver60Hz = !Progression.powerSaver60Hz
         SoundEngine.click()
         syncSaverBtn()
+        invalidate()
+    }
+    private val autoPlayBtn = Button("AUTO-PLAY: OFF", Ui.CARD2, "Self-Play Demo") {
+        Progression.autoPlayDemo = !Progression.autoPlayDemo
+        SoundEngine.click()
+        app.syncAutoPlay()
+        syncAutoPlayBtn()
         invalidate()
     }
     private val showcase3d = Button("3D ARCADE", 0xFFFF6B35.toInt(), "") {
@@ -89,6 +100,13 @@ class HomeScreen(app: AppView) : Screen(app) {
     private var topRankLabel = ""
     private var topCoinLabel = ""
     private var topCoinX = 0f
+    private val appVersion: String = try {
+        @Suppress("DEPRECATION")
+        app.context.packageManager.getPackageInfo(app.context.packageName, 0)
+            ?.versionName?.takeIf { it.isNotBlank() } ?: "4.2.0"
+    } catch (_: Exception) {
+        "4.2.0"
+    }
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -152,7 +170,9 @@ class HomeScreen(app: AppView) : Screen(app) {
         }
         scrollButtons.add(airMeshBtn)
         scrollButtons.add(missionsBtn)
+        scrollButtons.add(demoTourBtn)
         scrollButtons.add(saverBtn)
+        scrollButtons.add(autoPlayBtn)
         scrollButtons.add(showcase3d)
         scrollButtons.add(single)
         scrollButtons.add(boardBtn)
@@ -200,6 +220,7 @@ class HomeScreen(app: AppView) : Screen(app) {
         }
 
         syncSaverBtn()
+        syncAutoPlayBtn()
 
         val recents = GameStats.recentlyPlayed(6)
         val built = ArrayList<Pair<GameInfo, GameRecord?>>()
@@ -253,6 +274,24 @@ class HomeScreen(app: AppView) : Screen(app) {
         saverBtn.sub = if (on) "Battery Saver" else "Max Hz"
     }
 
+    private fun syncAutoPlayBtn() {
+        val on = Progression.autoPlayDemo
+        autoPlayBtn.label = if (on) "AUTO-PLAY: ON" else "AUTO-PLAY: OFF"
+        autoPlayBtn.color = if (on) 0xFF00A896.toInt() else Ui.CARD2
+        autoPlayBtn.sub = if (on) "Bot Plays Games" else "Self-Play Demo"
+    }
+
+    private fun fitButtonTextSize(b: Button, preferred: Float) {
+        var ts = preferred
+        Ui.text.textSize = ts
+        val maxW = (b.rect.width() - Ui.dp(12f)).coerceAtLeast(Ui.dp(32f))
+        val w = Ui.text.measureText(b.label)
+        if (w > maxW && w > 0f) {
+            ts = (ts * (maxW / w)).coerceAtLeast(Ui.dp(9f))
+        }
+        b.textSize = ts
+    }
+
     override fun layout(w: Int, h: Int) {
         if (w == 0 || h == 0) return
         active = true
@@ -293,19 +332,28 @@ class HomeScreen(app: AppView) : Screen(app) {
         var y = if (compactH) Ui.dp(146f) else Ui.dp(178f)
 
         // Primary CTA: AIRMESH HOST
-        val meshH = Ui.dp(66f)
+        val meshH = Ui.dp(64f)
         airMeshBtn.rect.set(left, y, right, y + meshH)
         airMeshBtn.textSize = Ui.dp(17f)
         y += meshH + Ui.dp(10f)
 
-        // Utility row: Flight Missions + 60Hz Battery Saver
+        // Utility row 1: Flight Missions + Demo Tour
         val utilH = Ui.dp(56f)
-        val saverW = minOf(Ui.dp(124f), bw * 0.34f)
-        missionsBtn.rect.set(left, y, right - saverW - Ui.dp(8f), y + utilH)
-        missionsBtn.textSize = Ui.dp(13f)
-        saverBtn.rect.set(right - saverW, y, right, y + utilH)
-        saverBtn.textSize = Ui.dp(12f)
-        y += utilH + Ui.dp(14f)
+        val tourW = minOf(Ui.dp(140f), bw * 0.36f)
+        missionsBtn.rect.set(left, y, right - tourW - Ui.dp(8f), y + utilH)
+        fitButtonTextSize(missionsBtn, Ui.dp(13f))
+        demoTourBtn.rect.set(right - tourW, y, right, y + utilH)
+        fitButtonTextSize(demoTourBtn, Ui.dp(12f))
+        y += utilH + Ui.dp(8f)
+
+        // Utility row 2 (2-up toggle row): 60Hz Battery Saver + Auto-Play Demo
+        val toggleH = Ui.dp(52f)
+        val halfW = (bw - Ui.dp(8f)) * 0.5f
+        saverBtn.rect.set(left, y, left + halfW, y + toggleH)
+        fitButtonTextSize(saverBtn, Ui.dp(12f))
+        autoPlayBtn.rect.set(left + halfW + Ui.dp(8f), y, right, y + toggleH)
+        fitButtonTextSize(autoPlayBtn, Ui.dp(12f))
+        y += toggleH + Ui.dp(14f)
 
         // Continue Playing / Quick Launch horizontal shelf
         shelfTopY = y
@@ -467,9 +515,9 @@ class HomeScreen(app: AppView) : Screen(app) {
             Ui.textCenter(c, Progression.lastToast, cx, footerY - Ui.dp(16f), Ui.dp(12f), 0xFF00F5D4.toInt())
         }
         val footerText = if (width < Ui.dp(360f)) {
-            "v4.0 AirMesh · $totalFlagships Games ($count3d 3D) · ${Progression.gamesPlayed} Flights"
+            "v$appVersion AirMesh · $totalFlagships Games ($count3d 3D) · ${Progression.gamesPlayed} Flights"
         } else {
-            "v4.0 AirMesh · $totalFlagships Flagships ($count3d 3D · $countMp MP) · ${Progression.gamesPlayed} Flights"
+            "v$appVersion AirMesh · $totalFlagships Flagships ($count3d 3D · $countMp MP) · ${Progression.gamesPlayed} Flights"
         }
         Ui.textCenter(
             c,
